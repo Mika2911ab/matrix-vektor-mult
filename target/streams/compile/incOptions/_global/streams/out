@@ -1,0 +1,68 @@
+[0m[[0m[0mdebug[0m] [0m[0mCreated transactional ClassFileManager with tempDir = C:\Bachelor\ThesisCode\target\scala-2.12\classes.bak[0m
+[0m[[0m[0mdebug[0m] [0m[0mAbout to delete class files:[0m
+[0m[[0m[0mdebug[0m] [0m[0mWe backup class files:[0m
+[0m[[0m[0mdebug[0m] [0m[0mCreated transactional ClassFileManager with tempDir = C:\Bachelor\ThesisCode\target\scala-2.12\classes.bak[0m
+[0m[[0m[0mdebug[0m] [0m[0mAbout to delete class files:[0m
+[0m[[0m[0mdebug[0m] [0m[0mWe backup class files:[0m
+[0m[[0m[0mdebug[0m] [0m[0mRegistering generated classes:[0m
+[0m[[0m[0mdebug[0m] [0m[0m	SparkInteraktionsmatrixTest.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	Math$.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	Triangle.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	SparkInteraktionsmatrix$$typecreator6$1.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	ScalaNaiveInteraktionmatrix.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	MergeCSV.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	Params$.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	LGSCompTest.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	Model$.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	LGSCompTest$.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	BinarySTLParser.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	SparkInteraktionsmatrix.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	RowMatrix.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	Charge.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	Vfun.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	SparkInteraktionsmatrix$$typecreator26$1.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	RowInfo.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	RowTest.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	SparkInteraktionsmatrixTest$.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	SparkInteraktionsmatrix$$typecreator6$2.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	CalcRMSE.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	Potentials$.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	SparkInteraktionsmatrix$$typecreator16$1.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	VfunTest.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	ASCIISTLParser$.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	VfunTest$.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	Triangle$.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	SparkInteraktionsmatrix$$typecreator21$1.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	Model.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	MatrixEntry.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	ScalaNaiveInteraktionmatrix$.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	PqrReader.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	rowMult.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	SeqCSVConverter$.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	ColInfo$.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	RowTest$.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	Local.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	Kfun.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	RowMatrix$$typecreator6$1.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	Potentials.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	ASCIISTLParser.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	SparkInteraktionsmatrix$$typecreator11$1.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	RowData$.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	Local$.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	MergeCSV$.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	Charge$.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	ColInfo.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	Math.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	CalcRMSE$.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	SparkInteraktionsmatrix$$typecreator11$2.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	Vfun$.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	MatrixEntry$.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	RowInfo$.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	BinarySTLParser$.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	Kfun$.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	SeqCSVConverter.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	PqrReader$.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	rowMult$.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	Params.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	RowData.class[0m
+[0m[[0m[0mdebug[0m] [0m[0mRemoving the temporary directory used for backing up class files: C:\Bachelor\ThesisCode\target\scala-2.12\classes.bak[0m

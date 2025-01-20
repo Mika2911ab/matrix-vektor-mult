@@ -26,13 +26,10 @@ object Vfun {
                   elem: Triangle,
                   dist: Double
                 ): Double = {
-    val nVec = elem.nVector.getOrElse(
-      throw new IllegalArgumentException("nVector is not defined")
-    )
 
-      val a = laplacepot(xi, elem.x, elem.y, nVec, dist)
-      val b = laplacepot(xi, elem.y, elem.z, nVec, dist)
-      val c = laplacepot(xi, elem.z, elem.x, nVec, dist)
+      val a = laplacepot(xi, elem.x, elem.y, elem.nVector, dist)
+      val b = laplacepot(xi, elem.y, elem.z, elem.nVector, dist)
+      val c = laplacepot(xi, elem.z, elem.x, elem.nVector, dist)
       a+b+c
   }
 

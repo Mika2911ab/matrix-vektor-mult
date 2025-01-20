@@ -32,8 +32,12 @@ object CalcRMSE {
 //  val juliaPath = "C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\JuliaOutputs\\Kumol.csv"
 
   //Kumol
-  val sparkPath = "C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\Outputs\\MergedVqmol\\part-00000-e2092abb-1263-4b0e-8860-83489d847778-c000.csv"
-  val juliaPath = "C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\JuliaOutputs\\Vqmol.csv"
+//  val sparkPath = "C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\Outputs\\MergedVqmol\\part-00000-e2092abb-1263-4b0e-8860-83489d847778-c000.csv"
+//  val juliaPath = "C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\JuliaOutputs\\Vqmol.csv"
+
+  //vectorb
+  val sparkPath = "C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\Outputs\\vectorb.csv"
+  val juliaPath = "C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\JuliaOutputs\\vectorb.csv"
 
 
   def main(args: Array[String]): Unit = {

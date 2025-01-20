@@ -19,11 +19,7 @@ object Math {
                 q: (Double, Double, Double),
                 elem: Triangle
               ): Double = {
-    //nVector ist als Option geschrieben. Vllt ändern
-    val nVec = elem.nVector.getOrElse(
-      throw new IllegalArgumentException("nVector is not defined")
-    )
-    dot(q, nVec) - elem.distorig  //Annahme: Origin ist (0,0,0)
+    dot(q, elem.nVector) - elem.distorig  //Annahme: Origin ist (0,0,0)
   }
 
   def sub(
@@ -122,13 +118,10 @@ object Math {
                  elem: Triangle,
                  dist: Double
                ): (Double, Double, Double) = {
-    val nVec = elem.nVector.getOrElse(
-      throw new IllegalArgumentException("nVector is not defined")
-    )
     val m = (
-      nVec._1 * dist,
-      nVec._2 * dist,
-      nVec._3 * dist
+      elem.nVector._1 * dist,
+      elem.nVector._2 * dist,
+      elem.nVector._3 * dist
     )
     Math.sub(xi, m)
   }

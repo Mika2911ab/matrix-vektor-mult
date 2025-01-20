@@ -8,17 +8,18 @@ case class Triangle(
                      x: (Double, Double, Double),
                      y: (Double, Double, Double),
                      z: (Double, Double, Double),
-                     nVector: Option[(Double, Double, Double)] = None
+                     nVector: (Double, Double, Double)
 ) {
-  //Beobachtungspunkt xi/ξ bestimmen. Schwerpunkt des Dreiecks
+  //Beobachtungspunkt xi/ξ bestimmen. Schwerpunkt/Center des Dreiecks
   val xi: (Double, Double, Double) = (
     (x._1 + y._1 + z._1)/3,
     (x._2 + y._2 + z._2)/3,
     (x._3 + y._3 + z._3)/3
   )
+
+  //Abtsand Dreieck Origin
+  //Annahme: Origin ist (0,0,0)
   val distorig: Double = {
-    //Annahme: Origin ist (0,0,0)
-    //sqrt(xi._1 * xi._1 + xi._2 * xi._2 + xi._3 * xi._3)
     val left = (
       y._1 - x._1,
       y._2 - x._2,
@@ -41,52 +42,11 @@ case class Triangle(
   }
 }
 
-object ASCIISTLParser {
-  //facet normal Double Double Double
-  private val facetNormalPattern: Regex = """facet normal\s+([-.\d]+)\s+([-.\d]+)\s+([-.\d]+)""".r
-  //vertex Double Double Double
-  private val vertexPattern: Regex = """vertex\s+([-.\d]+)\s+([-.\d]+)\s+([-.\d]+)""".r
 
-
-
-  def readASCIISTL(filePath: String): Seq[Triangle] = {
-    val source = Source.fromFile(filePath)
-    val lines = source.getLines()
-
-    val triangles = collection.mutable.ArrayBuffer[Triangle]()                  //Speicher aller Dreiecke
-    var currentNormal: Option[(Double, Double, Double)] = None                  //aktuelle Normale
-    var vertices = collection.mutable.ArrayBuffer[(Double, Double, Double)]()   //aktuelle Eckpunkte
-
-    lines.foreach { line =>
-      line.trim match {
-        case facetNormalPattern(nx, ny, nz) =>  //Normalenvektor
-          currentNormal = Some((nx.toDouble, ny.toDouble, nz.toDouble))
-        case vertexPattern(vx, vy, vz) =>       //Eckpunkte
-          vertices.append((vx.toDouble, vy.toDouble, vz.toDouble))
-        case "endfacet" =>                      //Dreieck vollständig
-          if (vertices.size == 3) {
-            val triangle = Triangle(vertices(0), vertices(1), vertices(2)).copy(nVector = currentNormal)
-            triangles.append(triangle)
-          }
-          vertices.clear()
-        case _ =>
-      }
-    }
-
-    source.close()
-    triangles.toSeq
-  }
-
-  def main(args: Array[String]): Unit = {
-    val filePath = "C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\Data\\1c4k-15k.ascii.stl"
-
-    val triangles = readASCIISTL(filePath)
-    println(s"Parsed ${triangles.length} triangles")
-    triangles.take(5).foreach(println) //Die ersten 5 Dreiecke anzeigen
-  }
-}
 
 object BinarySTLParser {
+  //Einlesen von STL Datein (nicht ascii.stl).
+  //Ausgabe: Seq[Triangle]
   def readBinarySTL(filePath: String): Seq[Triangle] = {
     val fileBytes = Files.readAllBytes(Paths.get(filePath))
     val buffer = ByteBuffer.wrap(fileBytes).order(ByteOrder.LITTLE_ENDIAN)
@@ -151,7 +111,7 @@ object BinarySTLParser {
       //Triangle(vertex1, vertex2, vertex3, Some(normal))
 
       //TEST Manuel berechneter NoramelnVektor
-      Triangle(vertex1, vertex2, vertex3, Some(nVec))
+      Triangle(vertex1, vertex2, vertex3, nVec)
     }
 
     triangles
@@ -165,4 +125,51 @@ object BinarySTLParser {
     triangles.take(5).foreach(println) // Die ersten 5 Dreiecke anzeigen
   }
 }
+
+
+//Fix: Arbeitet noch mit Some(nVector)
+//object ASCIISTLParser {
+//  //facet normal Double Double Double
+//  private val facetNormalPattern: Regex = """facet normal\s+([-.\d]+)\s+([-.\d]+)\s+([-.\d]+)""".r
+//  //vertex Double Double Double
+//  private val vertexPattern: Regex = """vertex\s+([-.\d]+)\s+([-.\d]+)\s+([-.\d]+)""".r
+//
+//
+//
+//  def readASCIISTL(filePath: String): Seq[Triangle] = {
+//    val source = Source.fromFile(filePath)
+//    val lines = source.getLines()
+//
+//    val triangles = collection.mutable.ArrayBuffer[Triangle]()                  //Speicher aller Dreiecke
+//    var currentNormal: Option[(Double, Double, Double)] = None                  //aktuelle Normale
+//    var vertices = collection.mutable.ArrayBuffer[(Double, Double, Double)]()   //aktuelle Eckpunkte
+//
+//    lines.foreach { line =>
+//      line.trim match {
+//        case facetNormalPattern(nx, ny, nz) =>  //Normalenvektor
+//          currentNormal = Some((nx.toDouble, ny.toDouble, nz.toDouble))
+//        case vertexPattern(vx, vy, vz) =>       //Eckpunkte
+//          vertices.append((vx.toDouble, vy.toDouble, vz.toDouble))
+//        case "endfacet" =>                      //Dreieck vollständig
+//          if (vertices.size == 3) {
+//            val triangle = Triangle(vertices(0), vertices(1), vertices(2)).copy(nVector = currentNormal)
+//            triangles.append(triangle)
+//          }
+//          vertices.clear()
+//        case _ =>
+//      }
+//    }
+//
+//    source.close()
+//    triangles.toSeq
+//  }
+//
+//  def main(args: Array[String]): Unit = {
+//    val filePath = "C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\Data\\1c4k-15k.ascii.stl"
+//
+//    val triangles = readASCIISTL(filePath)
+//    println(s"Parsed ${triangles.length} triangles")
+//    triangles.take(5).foreach(println) //Die ersten 5 Dreiecke anzeigen
+//  }
+//}
 

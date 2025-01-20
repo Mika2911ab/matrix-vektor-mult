@@ -19,7 +19,6 @@ object Local {
       0.5 * LHSfunc(t1, t2) + RHSfunc(t1,t2)
     }
 
-
     //Wichtig:  Für mein I nehme ich an, dass kein Dreieck doppelt vorliegt, da ich durch (t1 == t2) teste ob der Wert 1
     //          oder 0 sein muss. Sollte es exakt das gleiche Dreieck mehrmals geben (sinnlos) ist es keine
     //          Identitätsmatrix.

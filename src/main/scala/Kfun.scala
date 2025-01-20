@@ -39,12 +39,10 @@ object Kfun {
                          elem: Triangle,
                          dist: Double
                        ): Double = {
-        val nVec = elem.nVector.getOrElse(
-          throw new IllegalArgumentException("nVector is not defined")
-        )
-        laplacepot_double2(xi, elem.x, elem.y, nVec, dist) +
-        laplacepot_double2(xi, elem.y, elem.z, nVec, dist) +
-        laplacepot_double2(xi, elem.z, elem.x, nVec, dist)
+
+        laplacepot_double2(xi, elem.x, elem.y, elem.nVector, dist) +
+        laplacepot_double2(xi, elem.y, elem.z, elem.nVector, dist) +
+        laplacepot_double2(xi, elem.z, elem.x, elem.nVector, dist)
   }
 
   def laplacepot_double2(

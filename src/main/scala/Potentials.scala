@@ -60,10 +60,7 @@ object Potentials {
     if (charges.isEmpty) {
       0.0
     } else {
-      val nVec = ξ.nVector.getOrElse(
-        throw new IllegalArgumentException("nVector is not defined")
-      )
-      -charges.map(q => q.value * Math.ddot(ξ.xi, q.pos, nVec) / pow(Math.euclidean(ξ.xi, q.pos), 3))
+      -charges.map(q => q.value * Math.ddot(ξ.xi, q.pos, ξ.nVector) / pow(Math.euclidean(ξ.xi, q.pos), 3))
         .sum
     }
   }

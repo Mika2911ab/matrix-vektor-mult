@@ -1,3 +1,5 @@
+package unused
+
 object ScalaNaiveInteraktionmatrix {
   def main(args: Array[String]): Unit = {
 

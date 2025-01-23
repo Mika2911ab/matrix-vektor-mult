@@ -21,18 +21,16 @@ class RowMatrix(
   //    case (col, colVal) => ColInfo(col, colVal)
   //  }
 
-  val rowDS: Dataset[RowData] = {
-    rowElems.zipWithIndex.map { case (rowValue, rowIndex) =>
+  val rowDS: Dataset[RowData] = rowElems.zipWithIndex.map { case (rowValue, rowIndex) =>
       RowData(rowIndex, rowValue)
     }.toDS()
-  }
 
   //Brauch ich eigentlich nicht (???)
-  def get(rowIndex: Int, colIndex: Int): Double = {
-    val rowValue = rowElems(rowIndex)
-    val colValue = colElems(colIndex)
-    func(rowValue, colValue)
-  }
+//  def get(rowIndex: Int, colIndex: Int): Double = {
+//    val rowValue = rowElems(rowIndex)
+//    val colValue = colElems(colIndex)
+//    func(rowValue, colValue)
+//  }
 }
 
 
@@ -42,41 +40,28 @@ object rowMult {
                            vector: Seq[Double],
                            outputPath: String
                          ): Unit = {
-    val spark: SparkSession = SparkSession.builder()
-      .master("local[*]")
-      .getOrCreate()
-
+    val spark = rowMatrix.spark
     import spark.implicits._
 
     //Vector und Spalten auf alle Worker verteilen
     val vectorBroadcast = spark.sparkContext.broadcast(vector)
-    val colElemsBroadcast = spark.sparkContext.broadcast(rowMatrix.colElems)
 
-    //Über alle Elemente (Zeilen) mappen
-    val resultVector: Dataset[Double] = rowMatrix.rowDS.map { row =>
-      val rowValue = row.rowValue
-      val colValues = colElemsBroadcast.value
+
+    val resultVector: Dataset[Double] = rowMatrix.rowDS.mapPartitions { partition =>
+      val colValues = rowMatrix.colElems
       val vecValues = vectorBroadcast.value
-      //Werte nach jeder Berechnung summieren
-      var sum = 0.0
-
-      for (colIndex <- colValues.indices) {
-        val colValue = colValues(colIndex)
-        val matrixValue = rowMatrix.func(rowValue, colValue)
-//        println("rowValue: " +  rowValue)
-//        println("colValue: " + colValue)
-//        println("MatrixValue: " + matrixValue)
-        val vecValue = vecValues(colIndex)
-        val product = matrixValue * vecValue
-        sum += product
+      partition.map { row =>
+        val rowValue = row.rowValue
+        colValues.zip(vecValues).map { case (colValue, vecValue) =>
+          rowMatrix.func(rowValue, colValue) * vecValue
+        }.sum
       }
-      sum
     }
     resultVector.show()
     resultVector
       //.coalesce(1)
-      .toDF("result") // Konvertiere Dataset[Double] zu DataFrame mit Spaltenname "result"
+      .toDF("result")
       .write
-      .csv(outputPath) // Speichere als CSV
+      .csv(outputPath)
   }
 }

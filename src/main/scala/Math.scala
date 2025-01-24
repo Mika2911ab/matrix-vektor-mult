@@ -8,38 +8,38 @@ import org.apache.commons.math3.util.FastMath
 
 object Math {
   def dot(
-           u: (Double, Double, Double),
-           v: (Double, Double, Double)
+           u: Array[Double],
+           v: Array[Double]
          ): Double = {
-    u._1 * v._1 +
-    u._2 * v._2 +
-    u._3 * v._3
+    u(0) * v(0) +
+    u(1) * v(1) +
+    u(2) * v(2)
   }
 
   def distance(
-                q: (Double, Double, Double),
+                q: Array[Double],
                 elem: Triangle
               ): Double = {
     dot(q, elem.nVector) - elem.distorig
   }
 
   def sub(
-           u: (Double, Double, Double),
-           v: (Double, Double, Double)
-         ): (Double, Double, Double) = {
-    ((u._1 - v._1), (u._2 - v._2), (u._3 - v._3))
+           u: Array[Double],
+           v: Array[Double]
+         ): Array[Double] = {
+    Array((u(0) - v(0)), (u(1) - v(1)), (u(2) - v(2)))
   }
 
   def norm(
-          u: (Double, Double, Double)
+          u: Array[Double]
           ): Double = {
     FastMath.sqrt(dot(u,u))
   }
 
   def cos(
-           u: (Double, Double, Double),
+           u: Array[Double],
            unorm: Double,
-           v: (Double, Double, Double),
+           v: Array[Double],
            vnorm: Double
          ): Double = {
     dot(u,v) / (unorm * vnorm)
@@ -75,68 +75,68 @@ object Math {
 
   //sign aus NESSIE. In CuNESSIE ist das anders
   def sign(
-            u: (Double, Double, Double),
-            v: (Double, Double, Double),
-            n: (Double, Double, Double)
+            u: Array[Double],
+            v: Array[Double],
+            n: Array[Double]
           ): Double = {
     val result =
-      ((u._2*v._3 - u._3*v._2) * n._1) +
-      ((u._3*v._1 - u._1*v._3) * n._2) +
-      ((u._1*v._2 - u._2*v._1) * n._3)
+      ((u(1)*v(2) - u(2)*v(1)) * n(0)) +
+      ((u(2)*v(0) - u(0)*v(2)) * n(1)) +
+      ((u(0)*v(1) - u(1)*v(0)) * n(2))
 
     FastMath.signum(result)
   }
 
   def smul(
-          v: (Double, Double, Double),
+          v: Array[Double],
           s: Double
-          ): (Double, Double, Double) = {
-    (
-      s * v._1,
-      s * v._2,
-      s * v._3
+          ): Array[Double] = {
+    Array(
+      s * v(0),
+      s * v(1),
+      s * v(2)
     )
   }
 
   def cross(
-           u: (Double, Double, Double),
-           v: (Double, Double, Double)
-           ): (Double, Double, Double) = {
-    (
-      u._2 * v._3 - u._3 * v._2,
-      u._3 * v._1 - u._1 * v._3,
-      u._1 * v._2 - u._2 * v._1
+           u: Array[Double],
+           v: Array[Double]
+           ): Array[Double] = {
+    Array(
+      u(1) * v(2) - u(2) * v(1),
+      u(2) * v(0) - u(0) * v(2),
+      u(0) * v(1) - u(1) * v(0)
     )
   }
 
   def projectXi(
-                 xi: (Double, Double, Double),
+                 xi: Array[Double],
                  elem: Triangle,
                  dist: Double
-               ): (Double, Double, Double) = {
-    val m = (
-      elem.nVector._1 * dist,
-      elem.nVector._2 * dist,
-      elem.nVector._3 * dist
+               ): Array[Double] = {
+    val m = Array(
+      elem.nVector(0) * dist,
+      elem.nVector(1) * dist,
+      elem.nVector(2) * dist
     )
     Math.sub(xi, m)
   }
 
   def euclidean(
-                 v1: (Double, Double, Double),
-                v2: (Double, Double, Double)
+                 v1: Array[Double],
+                v2: Array[Double]
                ): Double = {
-    FastMath.sqrt(  (v1._1 - v2._1)*(v1._1 - v2._1) +
-                    (v1._2 - v2._2)*(v1._2 - v2._2) +
-                    (v1._3 - v2._3)*(v1._3 - v2._3) )
+    FastMath.sqrt(  (v1(0) - v2(0))*(v1(0) - v2(0)) +
+                    (v1(1) - v2(1))*(v1(1) - v2(1)) +
+                    (v1(2) - v2(2))*(v1(2) - v2(2)) )
   }
 
   def ddot(
-          u: (Double, Double, Double),
-          v: (Double, Double, Double),
-          n: (Double, Double, Double)
+          u: Array[Double],
+          v: Array[Double],
+          n: Array[Double]
           ): Double = {
-    (u._1-v._1) * n._1 + (u._2-v._2) * n._2 + (u._3-v._3) * n._3
+    (u(0)-v(0)) * n(0) + (u(1)-v(1)) * n(1) + (u(2)-v(2)) * n(2)
   }
 
   //2 Vektoren subtrahieren

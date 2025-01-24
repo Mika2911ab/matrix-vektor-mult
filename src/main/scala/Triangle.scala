@@ -5,70 +5,70 @@ import java.nio.{ByteBuffer, ByteOrder}
 import java.nio.file.{Files, Paths}
 
 case class Triangle(
-                     x: (Double, Double, Double),
-                     y: (Double, Double, Double),
-                     z: (Double, Double, Double),
-                     nVector: (Double, Double, Double),
-                     xi: (Double, Double, Double),
+                     x: Array[Double],
+                     y: Array[Double],
+                     z: Array[Double],
+                     nVector: Array[Double],
+                     xi: Array[Double],
                      distorig: Double
 )
 
 
 object TriangleProps{
   def xi(
-        x: (Double, Double, Double),
-        y: (Double, Double, Double),
-        z: (Double, Double, Double)
-        ): (Double, Double, Double) = {
-    (
-      (x._1 + y._1 + z._1)/3,
-      (x._2 + y._2 + z._2)/3,
-      (x._3 + y._3 + z._3)/3
+        x: Array[Double],
+        y: Array[Double],
+        z: Array[Double]
+        ): Array[Double] = {
+    Array(
+      (x(0) + y(0) + z(0))/3,
+      (x(1) + y(1) + z(1))/3,
+      (x(2) + y(2) + z(2))/3
     )
   }
 
   def nVec(
-            x: (Double, Double, Double),
-            y: (Double, Double, Double),
-            z: (Double, Double, Double)
-          ): (Double, Double, Double) = {
+            x: Array[Double],
+            y: Array[Double],
+            z: Array[Double]
+          ): Array[Double] = {
 
-    val vectorA = (y._1 - x._1, y._2 - x._2, y._3 - x._3)
-    val vectorB = (z._1 - x._1, z._2 - x._2, z._3 - x._3)
-    val normalVector = (
-      vectorA._2 * vectorB._3 - vectorA._3 * vectorB._2,
-      vectorA._3 * vectorB._1 - vectorA._1 * vectorB._3,
-      vectorA._1 * vectorB._2 - vectorA._2 * vectorB._1
+    val vectorA = Array(y(0) - x(0), y(1) - x(1), y(2) - x(2))
+    val vectorB = Array(z(0) - x(0), z(1) - x(1), z(2) - x(2))
+    val normalVector = Array(
+      vectorA(1) * vectorB(2) - vectorA(2) * vectorB(1),
+      vectorA(2) * vectorB(0) - vectorA(0) * vectorB(2),
+      vectorA(0) * vectorB(1) - vectorA(1) * vectorB(0)
     )
     val magnitude = math.sqrt(
-      normalVector._1 * normalVector._1 +
-        normalVector._2 * normalVector._2 +
-        normalVector._3 * normalVector._3
+      normalVector(0) * normalVector(0) +
+        normalVector(1) * normalVector(1) +
+        normalVector(2) * normalVector(2)
     )
-    (normalVector._1 / magnitude, normalVector._2 / magnitude, normalVector._3 / magnitude)
+    Array(normalVector(0) / magnitude, normalVector(1) / magnitude, normalVector(2) / magnitude)
   }
 
   def distorig(
-                x: (Double, Double, Double),
-                y: (Double, Double, Double),
-                z: (Double, Double, Double)
+                x: Array[Double],
+                y: Array[Double],
+                z: Array[Double]
               ): Double = {
-    val left = (
-      y._1 - x._1,
-      y._2 - x._2,
-      y._3 - x._3
+    val left = Array(
+      y(0) - x(0),
+      y(1) - x(1),
+      y(2) - x(2)
     )
-    val right = (
-      z._1 - x._1,
-      z._2 - x._2,
-      z._3 - x._3
+    val right = Array(
+      z(0) - x(0),
+      z(1) - x(1),
+      z(2) - x(2)
     )
     val normal = Math.cross(left, right)
     val vnorm = Math.norm(normal)
-    val normal2 = (
-      normal._1 / vnorm,
-      normal._2 / vnorm,
-      normal._3 / vnorm
+    val normal2 = Array(
+      normal(0) / vnorm,
+      normal(1) / vnorm,
+      normal(2) / vnorm
     )
     Math.dot(normal2, x)
   }
@@ -91,24 +91,24 @@ object BinarySTLParser {
 
     val triangles = (0 until numTriangles).map { _ =>
       // Read normal vector
-      val normal = (
+      val normal = Array(
         buffer.getFloat().toDouble,
         buffer.getFloat().toDouble,
         buffer.getFloat().toDouble
       )
 
       // Read vertices
-      val vertex1 = (
+      val vertex1 = Array(
         buffer.getFloat().toDouble,
         buffer.getFloat().toDouble,
         buffer.getFloat().toDouble
       )
-      val vertex2 = (
+      val vertex2 = Array(
         buffer.getFloat().toDouble,
         buffer.getFloat().toDouble,
         buffer.getFloat().toDouble
       )
-      val vertex3 = (
+      val vertex3 = Array(
         buffer.getFloat().toDouble,
         buffer.getFloat().toDouble,
         buffer.getFloat().toDouble

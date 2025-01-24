@@ -11,32 +11,28 @@ object Kfun {
 
   //distance Funktion die 3 Werte nimmt
   def project(
-               xi: (Double, Double, Double),
-               n: (Double, Double, Double),
+               xi: Array[Double],
+               n: Array[Double],
                dist: Double
-             ): (Double, Double, Double) = {
+             ): Array[Double] = {
     Math.sub(xi, Math.smul(n, dist))
 
   }
 
   //NESSie Zeile 368
   def laplacecoll(
-                   xi: (Double, Double, Double),
+                   xi: Array[Double],
                    elem: Triangle
                  ): Double = {
     val dist = Math.distance(xi, elem)
 
-    var xi_p = xi.copy()
-
-    if (FastMath.abs(dist) >= etol) {
-      xi_p = Math.projectXi(xi, elem, dist)
-    }
+    val xi_p = if(FastMath.abs(dist) >= etol) Math.projectXi(xi, elem, dist) else xi
 
     laplacepot_double(xi_p, elem, dist)
   }
 
   def laplacepot_double(
-                         xi: (Double, Double, Double),
+                         xi: Array[Double],
                          elem: Triangle,
                          dist: Double
                        ): Double = {
@@ -47,10 +43,10 @@ object Kfun {
   }
 
   def laplacepot_double2(
-                          xi: (Double, Double, Double),
-                          x1: (Double, Double, Double),
-                          x2: (Double, Double, Double),
-                          normal: (Double, Double, Double),
+                          xi: Array[Double],
+                          x1: Array[Double],
+                          x2: Array[Double],
+                          normal: Array[Double],
                           dist: Double
                         ): Double = {
 

@@ -8,18 +8,51 @@ case class Triangle(
                      x: (Double, Double, Double),
                      y: (Double, Double, Double),
                      z: (Double, Double, Double),
-                     nVector: (Double, Double, Double)
-) {
-  //Beobachtungspunkt xi/ξ bestimmen. Schwerpunkt/Center des Dreiecks
-  val xi: (Double, Double, Double) = (
-    (x._1 + y._1 + z._1)/3,
-    (x._2 + y._2 + z._2)/3,
-    (x._3 + y._3 + z._3)/3
-  )
+                     nVector: (Double, Double, Double),
+                     xi: (Double, Double, Double),
+                     distorig: Double
+)
 
-  //Abtsand Dreieck Origin
-  //Annahme: Origin ist (0,0,0)
-  val distorig: Double = {
+
+object TriangleProps{
+  def xi(
+        x: (Double, Double, Double),
+        y: (Double, Double, Double),
+        z: (Double, Double, Double)
+        ): (Double, Double, Double) = {
+    (
+      (x._1 + y._1 + z._1)/3,
+      (x._2 + y._2 + z._2)/3,
+      (x._3 + y._3 + z._3)/3
+    )
+  }
+
+  def nVec(
+            x: (Double, Double, Double),
+            y: (Double, Double, Double),
+            z: (Double, Double, Double)
+          ): (Double, Double, Double) = {
+
+    val vectorA = (y._1 - x._1, y._2 - x._2, y._3 - x._3)
+    val vectorB = (z._1 - x._1, z._2 - x._2, z._3 - x._3)
+    val normalVector = (
+      vectorA._2 * vectorB._3 - vectorA._3 * vectorB._2,
+      vectorA._3 * vectorB._1 - vectorA._1 * vectorB._3,
+      vectorA._1 * vectorB._2 - vectorA._2 * vectorB._1
+    )
+    val magnitude = math.sqrt(
+      normalVector._1 * normalVector._1 +
+        normalVector._2 * normalVector._2 +
+        normalVector._3 * normalVector._3
+    )
+    (normalVector._1 / magnitude, normalVector._2 / magnitude, normalVector._3 / magnitude)
+  }
+
+  def distorig(
+                x: (Double, Double, Double),
+                y: (Double, Double, Double),
+                z: (Double, Double, Double)
+              ): Double = {
     val left = (
       y._1 - x._1,
       y._2 - x._2,
@@ -37,7 +70,6 @@ case class Triangle(
       normal._2 / vnorm,
       normal._3 / vnorm
     )
-
     Math.dot(normal2, x)
   }
 }
@@ -82,36 +114,18 @@ object BinarySTLParser {
         buffer.getFloat().toDouble
       )
 
-      //TEST NormalenVektor manuel berechnen:
-      val vectorA = (vertex2._1 - vertex1._1, vertex2._2 - vertex1._2, vertex2._3 - vertex1._3)
-      val vectorB = (vertex3._1 - vertex1._1, vertex3._2 - vertex1._2, vertex3._3 - vertex1._3)
-
-      // Kreuzprodukt der beiden Vektoren
-      val normalVector = (
-        vectorA._2 * vectorB._3 - vectorA._3 * vectorB._2,
-        vectorA._3 * vectorB._1 - vectorA._1 * vectorB._3,
-        vectorA._1 * vectorB._2 - vectorA._2 * vectorB._1
-      )
-
-      val magnitude = math.sqrt(
-        normalVector._1 * normalVector._1 +
-          normalVector._2 * normalVector._2 +
-          normalVector._3 * normalVector._3
-      )
-
-      val nVec = (
-        normalVector._1 / magnitude,
-        normalVector._2 / magnitude,
-        normalVector._3 / magnitude
-      )
-
       // Skip the 2-byte attribute
       buffer.getShort()
 
-      //Triangle(vertex1, vertex2, vertex3, Some(normal))
 
-      //TEST Manuel berechneter NoramelnVektor
-      Triangle(vertex1, vertex2, vertex3, nVec)
+      //NormalenVektor (normiert)
+      val nVec = TriangleProps.nVec(vertex1, vertex2, vertex3)
+      //xi/center
+      val xi = TriangleProps.xi(vertex1, vertex2, vertex3)
+      //distorig
+      val distorig = TriangleProps.distorig(vertex1, vertex2, vertex3)
+
+      Triangle(vertex1, vertex2, vertex3, nVec, xi, distorig)
     }
 
     triangles

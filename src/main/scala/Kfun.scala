@@ -1,10 +1,13 @@
 import scala.math._
+import org.apache.commons.math3.util.FastMath
 
 object Kfun {
   val Kfun: (Triangle, Triangle) => Double = {
     (T1, T2) =>
       laplacecoll(T1.xi, T2)
   }
+
+  val etol = 1.45e-8
 
   //distance Funktion die 3 Werte nimmt
   def project(
@@ -22,12 +25,10 @@ object Kfun {
                    elem: Triangle
                  ): Double = {
     val dist = Math.distance(xi, elem)
-    val etol = 1.45e-8
-    //val etol = 3.45f-4
 
     var xi_p = xi.copy()
 
-    if (abs(dist) >= etol) {
+    if (FastMath.abs(dist) >= etol) {
       xi_p = Math.projectXi(xi, elem, dist)
     }
 
@@ -52,8 +53,7 @@ object Kfun {
                           normal: (Double, Double, Double),
                           dist: Double
                         ): Double = {
-        val etol = 1.45e-8
-        //val etol = 3.45f-4
+
         val u1 = Math.sub(x1, xi)
         val u2 = Math.sub(x2, xi)
         val v = Math.sub(x2, x1)      //Unterschiedlich bei NESSie und CuNESSie
@@ -73,13 +73,13 @@ object Kfun {
         } else {
 
 
-          if (abs(dist) < etol) {
+          if (FastMath.abs(dist) < etol) {
             0.0 //laplacepot_inPlane gibt einfach 0.0 zurück. xs * 0.0 = 0.0
           } else {
             val pot = laplacepot_inSpace(sinφ1, sinφ2, h, dist)
 
             val x = Math.dot(Math.cross(u1, u2), normal)
-            signum(x) * pot
+            FastMath.signum(x) * pot
           }
         }
   }
@@ -90,8 +90,10 @@ object Kfun {
                           h: Double,
                           d: Double
                         ): Double = {
-        val χ = abs(d) / sqrt(d*d + h*h)
-        signum(d) * (asin(χ * sinφ1) - asin(sinφ1) - asin(χ * sinφ2) + asin(sinφ2))
+
+        val χ = FastMath.abs(d) / FastMath.sqrt(d*d + h*h)
+        //Test: asin Berechnung mit FastMath
+        FastMath.signum(d) * (FastMath.asin(χ * sinφ1) - FastMath.asin(sinφ1) - FastMath.asin(χ * sinφ2) + FastMath.asin(sinφ2))
+        //signum(d) * (asin(χ * sinφ1) - asin(sinφ1) - asin(χ * sinφ2) + asin(sinφ2))
   }
 }
-

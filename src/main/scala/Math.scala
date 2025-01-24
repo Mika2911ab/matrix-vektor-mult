@@ -2,6 +2,7 @@ import scala.math._
 //import org.apache.spark.sql.functions._
 import org.apache.spark.sql.functions.{col, monotonically_increasing_id}
 import org.apache.spark.sql.SparkSession
+import org.apache.commons.math3.util.FastMath
 
 
 
@@ -19,7 +20,7 @@ object Math {
                 q: (Double, Double, Double),
                 elem: Triangle
               ): Double = {
-    dot(q, elem.nVector) - elem.distorig  //Annahme: Origin ist (0,0,0)
+    dot(q, elem.nVector) - elem.distorig
   }
 
   def sub(
@@ -32,7 +33,7 @@ object Math {
   def norm(
           u: (Double, Double, Double)
           ): Double = {
-    sqrt(dot(u,u))
+    FastMath.sqrt(dot(u,u))
   }
 
   def cos(
@@ -49,14 +50,14 @@ object Math {
            lo: Double,
            hi: Double
            ): Double = {
-    max(lo, min(hi, x))
+    FastMath.max(lo, FastMath.min(hi, x))
   }
 
   def cathethus(
                hyp: Double,
                cos_theta: Double
                ): Double = {
-    sqrt(hyp*hyp * (1.0 - cos_theta*cos_theta))
+    FastMath.sqrt(hyp*hyp * (1.0 - cos_theta*cos_theta))
   }
 
   def degenerate(
@@ -64,13 +65,12 @@ object Math {
                   sinφ1: Double,
                   sinφ2: Double
                 ): Boolean = {
-    //val etol = 1e-10 //Unsicher ob richtig?
+
     val etol = 1.45e-8
-    //val etol = 3.45f-4
-    max(0.0, h) < etol ||
-      1.0 - abs(sinφ1) < etol ||
-      1.0 - abs(sinφ2) < etol ||
-      abs(sinφ1 - sinφ2) < etol
+    FastMath.max(0.0, h) < etol ||
+      1.0 - FastMath.abs(sinφ1) < etol ||
+      1.0 - FastMath.abs(sinφ2) < etol ||
+      FastMath.abs(sinφ1 - sinφ2) < etol
   }
 
   //sign aus NESSIE. In CuNESSIE ist das anders
@@ -84,11 +84,7 @@ object Math {
       ((u._3*v._1 - u._1*v._3) * n._2) +
       ((u._1*v._2 - u._2*v._1) * n._3)
 
-    result match {
-      case res if res > 0.0 => 1.0
-      case res if res < 0.0 => -1.0
-      case res if res == 0.0 => 0.0
-    }
+    FastMath.signum(result)
   }
 
   def smul(
@@ -130,9 +126,9 @@ object Math {
                  v1: (Double, Double, Double),
                 v2: (Double, Double, Double)
                ): Double = {
-    sqrt( (v1._1 - v2._1)*(v1._1 - v2._1) +
-          (v1._2 - v2._2)*(v1._2 - v2._2) +
-          (v1._3 - v2._3)*(v1._3 - v2._3) )
+    FastMath.sqrt(  (v1._1 - v2._1)*(v1._1 - v2._1) +
+                    (v1._2 - v2._2)*(v1._2 - v2._2) +
+                    (v1._3 - v2._3)*(v1._3 - v2._3) )
   }
 
   def ddot(

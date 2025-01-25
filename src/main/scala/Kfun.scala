@@ -49,19 +49,24 @@ object Kfun {
                           dist: Double
                         ): Double = {
 
-        val u1 = Math.sub(x1, xi)
-        val u2 = Math.sub(x2, xi)
-        val v = Math.sub(x2, x1)      //Unterschiedlich bei NESSie und CuNESSie
+//19/18/18
+    val u1 = Math.sub(x1, xi)
+    val u2 = Math.sub(x2, xi)
+    val v = Math.sub(x2, x1)      //Unterschiedlich bei NESSie und CuNESSie
+//22/22/22
 
-        //Side lengths
-        val u1norm = Math.norm(u1)
-        val u2norm = Math.norm(u2)
-        val vnorm = Math.norm(v)
+    val u1norm = Math.norm(u1)
+    val u2norm = Math.norm(u2)
+    val vnorm = Math.norm(v)
+//22/24/22/23
 
-        val sinφ1 = Math.clamp(Math.cos(u1, u1norm, v, vnorm), -1.0, 1.0)
-        val sinφ2 = Math.clamp(Math.cos(u2, u2norm, v, vnorm), -1.0, 1.0)
+    val sinφ1 = Math.clamp(Math.cos(u1, u1norm, v, vnorm), -1.0, 1.0)
+    val sinφ2 = Math.clamp(Math.cos(u2, u2norm, v, vnorm), -1.0, 1.0)
+//22/22/21
 
-        val h = Math.cathethus(u1norm, sinφ1)
+    val h = Math.cathethus(u1norm, sinφ1)
+//23/22/21
+
 
         if (Math.degenerate(h, sinφ1, sinφ2)) {
           0.0
@@ -85,10 +90,29 @@ object Kfun {
                           h: Double,
                           d: Double
                         ): Double = {
-
+//23/23/23/23
         val χ = FastMath.abs(d) / FastMath.sqrt(d*d + h*h)
-        //Test: asin Berechnung mit FastMath
-        FastMath.signum(d) * (FastMath.asin(χ * sinφ1) - FastMath.asin(sinφ1) - FastMath.asin(χ * sinφ2) + FastMath.asin(sinφ2))
-        //signum(d) * (asin(χ * sinφ1) - asin(sinφ1) - asin(χ * sinφ2) + asin(sinφ2))
+//23/23/25/22
+        FastMath.signum(d) * (
+          FastMath.asin(χ * sinφ1) -
+          FastMath.asin(sinφ1) -
+          FastMath.asin(χ * sinφ2) +
+          FastMath.asin(sinφ2))
+//58/57/57
   }
+
+  //Etwa 5sec schneller
+  //Macht nur kleine Fälle schneller
+//  def fastAsin(x: Double): Double = {
+//    if (x.abs < 0.1) {
+//      x + (x * x * x) / 6 + (x * x * x * x * x) / 120
+//    } else {
+//      FastMath.asin(x)
+//    }
+//  }
+
+
+
+
+
 }

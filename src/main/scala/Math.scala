@@ -33,7 +33,8 @@ object Math {
   def norm(
           u: Array[Double]
           ): Double = {
-    FastMath.sqrt(dot(u,u))
+
+    FastMath.sqrt(u(0) * u(0) + u(1) * u(1) + u(2) * u(2))
   }
 
   def cos(

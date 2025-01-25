@@ -16,7 +16,8 @@ object Local {
                t1: Triangle,
                t2: Triangle
              ): Double = {
-      0.5 * LHSfunc(t1, t2) + RHSfunc(t1,t2)
+      2 * Pi * LHSfunc(t1, t2) + RHSfunc(t1,t2)
+      //0.5 * LHSfunc(t1, t2) + RHSfunc(t1,t2)
     }
 
     //Wichtig:  Für mein I nehme ich an, dass kein Dreieck doppelt vorliegt, da ich durch (t1 == t2) teste ob der Wert 1
@@ -29,7 +30,8 @@ object Local {
                t1: Triangle,
                t2: Triangle
                ): Double = {
-      if (t1 == t2){
+      //if (t1 == t2){
+      if (t1.x.sameElements(t2.x) && t1.y.sameElements(t2.y) && t1.z.sameElements(t2.z)) {
         1.0 + (params.εΩ/params.εΣ)
       } else {
         0.0

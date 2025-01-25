@@ -1,4 +1,3 @@
-import scala.math._
 import org.apache.commons.math3.util.FastMath
 
 object Kfun {

@@ -23,7 +23,7 @@ object Potentials {
 
   //Bestimmen der einzelnen Werte
   def φmol(
-            ξ: (Double, Double, Double),
+            ξ: Array[Double],
             charges: Seq[Charge]
           ): Double = {
 

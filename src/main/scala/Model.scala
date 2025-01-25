@@ -19,7 +19,7 @@ case class Params(
                  )
 
 case class Charge(
-                 pos: (Double, Double, Double),
+                 pos: Array[Double],
                  value: Double
                  )
 
@@ -55,7 +55,7 @@ object PqrReader {
 
           // Skip charges with zero value
           if (charge == 0.0) None
-          else Some(Charge((x, y, z), charge))
+          else Some(Charge(Array(x, y, z), charge))
         } catch {
           case _: Throwable => None // Handle malformed lines gracefully
         }

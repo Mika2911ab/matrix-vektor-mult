@@ -13,12 +13,16 @@ object RowTest {
     //val triPath = "C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\Data\\1c4k-15k.ascii.stl"
     //val triangles = ASCIISTLParser.readASCIISTL(triPath)
 
-    val triPath = "C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\Data\\1c4k-15k.stl"
+    //val triPath = "C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\Data\\1c4k-15k.stl"
+    val triPath = "D:\\Users\\Mika\\Downloads\\1c4k-15k.stl"
+
     val triangles = BinarySTLParser.readBinarySTL(triPath)
     //println("erstes Tri: " + triangles.take(1))
 
+    //val vektor = Seq.fill(15208)(1.0)
     val vektor = Seq.fill(15208)(1.0)
-    val outputPath = "C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\Outputs\\NormalManuel15kVfun"
+    //val outputPath = "C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\Outputs\\NormalManuel15kVfun"
+    val outputPath = "D:\\Users\\Mika\\Desktop\\Output\\DELETEME"
 
 
 //    val tri3 = triangles.take(3)
@@ -26,10 +30,22 @@ object RowTest {
 //    val vec3 = Seq.fill(3)(1.0)
 //    println("Vector: " +vec3)
 
-    val rowMatrix = new RowMatrix(triangles, triangles, Vfun.Vfun)
+    //extrem einfache Funktion zum testen
+    val func: (Triangle, Triangle) => Double =
+      (T1, T2) => 1.0
+
+    //val rowMatrix = new RowMatrix(triangles, triangles, func)
+    val rowMatrix = new RowMatrix(triangles, triangles, Kfun.Kfun)
     //val rowMatrix = new RowMatrix(triangles, triangles, Kfun.Kfun)
     //val rowMatrix = new RowMatrix(tri3, tri3, Kfun.Kfun)
 
+    println("---------------------------------------------------------")
+    println("")
+    println("")
+    println("START")
+    println("")
+    println("")
+    println("---------------------------------------------------------")
     rowMult.rowMatrixVectorMult(rowMatrix, vektor, outputPath)
 
 

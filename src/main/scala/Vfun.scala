@@ -1,19 +1,15 @@
-import scala.math._
+import org.apache.commons.math3.util.FastMath
+
 
 object Vfun {
+
+  val etol = 1.45e-8
+
   val Vfun: (Triangle, Triangle) => Double = {
     (T1, T2) =>
       val dist = Math.distance(T1.xi, T2)
-      //val etol = 1e-10
-      val etol = 1.45e-8
 
-      //laplacepot(T1.xi, T2, dist)
-
-      var xi_p = T1.xi.copy()
-
-      if (abs(dist) >= etol) {
-        xi_p = Math.projectXi(T1.xi, T2, dist)
-      }
+      val xi_p = if (FastMath.abs(dist) >= etol) Math.projectXi(T1.xi, T2, dist) else T1.xi
 
       laplacepot(xi_p, T2, dist)
   }
@@ -22,7 +18,7 @@ object Vfun {
   //CuNESSIE Zeile 22
   //Erstmal ohne dat. might add later
   def laplacepot(
-                  xi: (Double, Double, Double),
+                  xi: Array[Double],
                   elem: Triangle,
                   dist: Double
                 ): Double = {
@@ -36,10 +32,10 @@ object Vfun {
   //NESSIE Zeile 92
   //CuNESSIE Zeile 33
   def laplacepot(
-                  xi: (Double, Double, Double),
-                  x1: (Double, Double, Double),
-                  x2: (Double, Double, Double),
-                  normal: (Double, Double, Double),
+                  xi: Array[Double],
+                  x1: Array[Double],
+                  x2: Array[Double],
+                  normal: Array[Double],
                   dist: Double
                 ): Double = {
     //triangle sides
@@ -57,12 +53,10 @@ object Vfun {
 
     val h = Math.cathethus(u1norm, sinφ1)
 
-    //val etol = 1e-10
-    val etol = 1.45e-8
     if (Math.degenerate(h, sinφ1, sinφ2)) {
       0.0
     } else {
-      val pot = if (abs(dist) < etol) {
+      val pot = if (FastMath.abs(dist) < etol) {
         laplacepotInPlane(sinφ1, sinφ2, h, dist)
       } else {
         laplacepotInSpace(sinφ1, sinφ2, h, dist)
@@ -80,7 +74,7 @@ object Vfun {
                          dist: Double
                        ): Double = {
     //println("PLANE")
-    h * log((1+sinφ2) * (1-sinφ1) / ((1-sinφ2) * (1+sinφ1))) / 2
+    h * FastMath.log((1+sinφ2) * (1-sinφ1) / ((1-sinφ2) * (1+sinφ1))) / 2
   }
 
   //NESSIE 394
@@ -88,8 +82,8 @@ object Vfun {
                χ2: Double,
                sinφ: Double
              ): Double = {
-    val term1 = sqrt(1 - χ2 * sinφ*sinφ)
-    val term2 = sqrt(1 - χ2) * sinφ
+    val term1 = FastMath.sqrt(1 - χ2 * sinφ*sinφ)
+    val term2 = FastMath.sqrt(1 - χ2) * sinφ
     (term1 + term2) / (term1 - term2)
   }
 
@@ -101,13 +95,13 @@ object Vfun {
                          dist: Double
                        ): Double = {
     //println("SPACE")
-    val d = abs(dist)
+    val d = FastMath.abs(dist)
     val χ2 = d*d / (d*d + h*h)
-    val χ  = sqrt(χ2)
+    val χ  = FastMath.sqrt(χ2)
 
-    val result = h * log(logterm(χ2, sinφ2) / logterm(χ2, sinφ1)) / 2
+    val result = h * FastMath.log(logterm(χ2, sinφ2) / logterm(χ2, sinφ1)) / 2
 
-    val finalResult = result + d * (asin(χ * sinφ2) - asin(sinφ2) - asin(χ * sinφ1) + asin(sinφ1))
+    val finalResult = result + d * (FastMath.asin(χ * sinφ2) - FastMath.asin(sinφ2) - FastMath.asin(χ * sinφ1) + FastMath.asin(sinφ1))
 
     finalResult
   }

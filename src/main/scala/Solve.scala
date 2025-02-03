@@ -10,10 +10,14 @@ import org.apache.spark.mllib.optimization.tfocs.VectorSpace._
 import org.apache.spark.mllib.optimization.tfocs.fs.vector.dvector.LinopMatrix
 import org.apache.spark.rdd.RDD
 import org.apache.spark.sql.{Dataset, SparkSession}
+import org.slf4j.LoggerFactory
 
 object Solve {
 
+  val logger = LoggerFactory.getLogger(getClass)
+
   var numMult = 0
+  var applyTimes: Seq[Double] = Seq()
 
   def SolveWithTFOCS(
                       Aelems: Seq[Triangle],
@@ -42,7 +46,11 @@ object Solve {
 
     //TFOCS
     val x = TFOCS.optimize(new SmoothQuad(b), A, new ProxL1(lambda), x0, numIterations = MaxIterations)  //Standardwert für numIterations = 200 | MAXIMALE ANZAHL AN ITERATIONEN
-    println("[NUMMULT]: " + numMult)
+    logger.info(s"[INFO] [NUMMULT]: $numMult")
+    logger.info(s"[INFO] Alle Apply-Laufzeiten: ${applyTimes.mkString(", ")}")
+    val totalTime = applyTimes.sum
+    logger.info(f"[INFO] Gesamtdauer aller Apply-Aufrufe: $totalTime%.3f sec")
+
     x
 
   }
@@ -60,6 +68,9 @@ object Solve {
     override def apply(
                         vector: DenseVector
                       ): RDD[DenseVector] = {
+
+      //Laufzeit von apply testen
+      val startTime = System.nanoTime()
 
       val sc = SparkContext.getOrCreate()
       val spark = SparkSession.builder().getOrCreate()
@@ -90,6 +101,13 @@ object Solve {
 
       //vectorBroadcast.destroy()
       numMult += 1
+
+      //Laufzeit
+      val endTime = System.nanoTime()
+      val duration = (endTime - startTime) / 1e9
+      logger.info(f"[INFO] Apply-Dauer: $duration%.2f sec")
+      applyTimes = applyTimes :+ duration
+
       resultRDD
     }
     //--------------------------------------------------------------------------------------------------------------------
@@ -103,6 +121,9 @@ object Solve {
         override def apply(
                             y: RDD[DenseVector]
                           ): DenseVector = {
+
+          val startTime = System.nanoTime()
+
           val sc = SparkContext.getOrCreate()
           val spark = SparkSession.builder().getOrCreate()
           import spark.implicits._
@@ -129,6 +150,12 @@ object Solve {
           val resultDenseVector = new DenseVector(resultVector.collect())
 
           numMult += 1
+
+          val endTime = System.nanoTime()
+          val duration = (endTime - startTime) / 1e9
+          logger.info(f"[INFO] T.Apply-Dauer: $duration%.2f sec")
+          applyTimes = applyTimes :+ duration
+
           resultDenseVector
         }
 

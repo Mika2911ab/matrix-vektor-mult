@@ -1,6 +1,7 @@
 import org.apache.spark.sql.{DataFrame, Dataset, SparkSession}
 import org.apache.spark.sql.functions._
 import org.apache.spark.{SparkConf, SparkContext}
+import org.slf4j.LoggerFactory
 
 //Matrixelemete
 case class RowData(rowIndex: Int, rowValue: Triangle)
@@ -40,8 +41,14 @@ object rowMult {
                            vector: Seq[Double],
                            outputPath: String
                          ): Unit = {
+
+    val logger = LoggerFactory.getLogger(getClass)
+
     val spark = rowMatrix.spark
     import spark.implicits._
+
+
+    val startTime = System.nanoTime()
 
     //Vector und Spalten auf alle Worker verteilen
     val vectorBroadcast = spark.sparkContext.broadcast(vector)
@@ -57,6 +64,13 @@ object rowMult {
         }.sum
       }
     }
+
+    resultVector.count() //Sicherstellen, das resultVector berechnet ist
+    val endTime = System.nanoTime()
+    val duration = (endTime - startTime) / 1e9
+    logger.info(f"[INFO] Mult-Dauer: $duration%.2f sec")
+
+
     resultVector.show()
     resultVector
       //.coalesce(1)

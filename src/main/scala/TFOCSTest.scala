@@ -111,12 +111,7 @@ object TFOCSTest {
     val func: (Triangle, Triangle) => Double = (T1, T2) => 1.0
     val vektor = Seq.fill(15208)(1.0)
 
-    Solve.SolveWithTFOCS(triangles, Kfun.Kfun, vektor, MaxIterations = 20)
+    Solve.SolveWithTFOCS(triangles, func, vektor, MaxIterations = 100)
 
   }
 }
-
-
-//ToDo:
-// 1. Runtimes testen
-// 2. x in CSV schreiben lassen und RMSE berechnen

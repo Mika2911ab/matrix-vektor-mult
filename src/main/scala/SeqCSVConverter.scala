@@ -1,27 +1,19 @@
 import java.io.PrintWriter
+import java.io.File
+import scala.io.Source
+
+
 
 object SeqCSVConverter {
-
-
-  //ToDo: vllt effizienter spark zu übergeben, anstatt immer neu zu erstellen
   def readCsvAsSeq(
                     path: String
                   ): Seq[Double] = {
-    import org.apache.spark.sql.SparkSession
 
-    val spark = SparkSession.builder()
-      .appName("readCsvAsSeq")
-      .master("local[*]")
-      .getOrCreate()
+    val files = new File(path).listFiles
+      .filter(_.getName.endsWith(".csv"))
+      .sortBy(_.getName)
 
-    val df = spark.read
-      .option("header", "false")
-      .csv(path)
-
-    df.rdd
-      .map(row => row.getString(0).toDouble)
-      .collect()
-      .toSeq
+    files.flatMap(f => Source.fromFile(f).getLines().map(_.toDouble)).toSeq
   }
 
 
@@ -32,11 +24,9 @@ object SeqCSVConverter {
                    ): Unit = {
     val writer = new PrintWriter(filePath)
     try {
-      // Write each value in a new line
       data.foreach(value => writer.println(value))
     } finally {
       writer.close()
     }
   }
-
 }

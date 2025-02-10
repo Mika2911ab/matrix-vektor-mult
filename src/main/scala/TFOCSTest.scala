@@ -10,7 +10,7 @@ import org.apache.spark.mllib.optimization.tfocs.VectorSpace._
 import org.apache.spark.mllib.optimization.tfocs.fs.vector.dvector.LinopMatrix
 import org.apache.spark.rdd.RDD
 import org.apache.spark.sql.{Dataset, SparkSession}
-
+import scala.io.Source
 
 
 //Test aus der ReadMe
@@ -107,11 +107,60 @@ object TFOCSTestImpliSimple {
 object TFOCSTest {
   def main(args: Array[String]): Unit = {
 
-    val triangles = BinarySTLParser.readBinarySTL("C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\Data\\1c4k-15k.stl")
-    val func: (Triangle, Triangle) => Double = (T1, T2) => 1.0
-    val vektor = Seq.fill(15208)(1.0)
+    val triangles = BinarySTLParser.readBinarySTL("C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\Data\\2lzx\\2lzx-5k.stl")
+    val func: (Triangle, Triangle) => Double = (T1, T2) => 7.87
+    val vektor = Seq.fill(triangles.size)(1.87)
+    //val vektorb = SeqCSVConverter.readCsvAsSeq("C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\Outputs\\vectorb.csv")
+    val result = Solve.SolveWithTFOCS(triangles, Kfun.Kfun, vektor, MaxIterations = 5)
 
-    Solve.SolveWithTFOCS(triangles, func, vektor, MaxIterations = 100)
+    println("---------------------------------------------------------------------------------------------------------")
+    println("")
+    println("result")
+    println("")
+    println("---------------------------------------------------------------------------------------------------------")
+  }
+}
 
+
+
+object useTFOCSFirstLGS {
+
+  def main(args: Array[String]): Unit = {
+
+    val model2lzx = new Model(
+      elements = BinarySTLParser.readBinarySTL("C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\Data\\2lzx\\2lzx-5k.stl"),
+      charges = PqrReader.readPqr("C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\Data\\2lzx\\2lzx-macro.pqr")
+      //      params = Standardwert
+    )
+
+    val b = readCsvFile("C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\2lzxOutputs\\bvector2lzx5k")
+
+    val result = Solve.SolveFirstLGSWithTFOCS(model2lzx, b, MaxIterations = 11)
+    val optData = result._2
+
+    println("---------------------------------------------------------------------------------------------------------")
+    println("")
+    println(optData.lossHistory.size)
+    println("")
+    println("---------------------------------------------------------------------------------------------------------")
+
+
+  }
+
+  import scala.io.Source
+  import java.io.File
+  def readCsvFile(path: String): Seq[Double] = {
+    val file = new File(path)
+
+    // Prüfen, ob die Datei existiert und eine Datei ist
+    if (!file.exists() || !file.isFile) {
+      throw new IllegalArgumentException(s"Datei existiert nicht: $path")
+    }
+
+    // Datei einlesen und jede Zeile als Double parsen
+    val lines = Source.fromFile(file).getLines().toSeq
+    val numbers = lines.map(_.toDouble)
+
+    numbers
   }
 }

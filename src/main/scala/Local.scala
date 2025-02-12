@@ -63,19 +63,20 @@ object Local {
     val qmol = Potentials.Qmol(model)
 
     //K * umol
-    val KumolOutput = ""
-    rowMult.rowMatrixVectorMult(K, umol, KumolOutput) //Ergebnis wird in KumolOutput geschrieben
+    val KumolOutput = "C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\2lzxOutputs\\Kumol2lzx5k"
+    //rowMult.rowMatrixVectorMult(K, umol, KumolOutput) //Ergebnis wird in KumolOutput geschrieben
     val Kumol = SeqCSVConverter.readCsvAsSeq(KumolOutput)
 
     //V * qmol
-    val VqmolOutput = ""
-    rowMult.rowMatrixVectorMult(V, qmol, VqmolOutput) //Ergebnis wird in VqmolOutput geschrieben
+    val VqmolOutput = "C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\2lzxOutputs\\Vqmul2lzx5k"
+    //rowMult.rowMatrixVectorMult(V, qmol, VqmolOutput) //Ergebnis wird in VqmolOutput geschrieben
     val Vqmol = SeqCSVConverter.readCsvAsSeq(VqmolOutput)
 
     //Kumol
     val leftPart = Kumol
     //1/2 * umol
-    val midPart = umol.map(x => 0.5 * x)
+    //val midPart = umol.map(x => 0.5 * x)
+    val midPart = umol.map(x => 2 * Pi * x)
     //εΩ/εΣ * Vqmol
     val rightPart = Vqmol.map(x => (model.params.εΩ/model.params.εΣ) * x)
     //Kumol - 1/2 * umol
@@ -85,5 +86,20 @@ object Local {
 
 //    val temp = Math.subVector(Kumol, (0.5*umol))
 //    Math.subVector(temp, ((model.params.εΩ/model.params.εΣ) * Vqmol))
+  }
+
+
+  def secondVectorb(
+                   u: Seq[Double],
+                   elems: Seq[Triangle],
+                   ): Seq[Double] = {
+
+    val lhs = u.map(x => 2 * Pi * x)
+
+    val rhs = rowMult.rowMatrixVectorMult(new RowMatrix(elems, elems, Kfun.Kfun), u) //Speichere den ab, brauche das aber eigentlich nicht
+
+    val result = lhs.zip(rhs).map{ case (x,y) => x+y }
+
+    result
   }
 }

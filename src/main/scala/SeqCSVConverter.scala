@@ -29,4 +29,10 @@ object SeqCSVConverter {
       writer.close()
     }
   }
+
+  //ohne SPARK!!!!
+  def readCSVAsVectorSimple(filePath: String): Seq[Double] = {
+    val result = Source.fromFile(filePath).getLines().map(_.toDouble).toList.toSeq
+    result
+  }
 }

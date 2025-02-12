@@ -78,4 +78,43 @@ object rowMult {
       .write
       .csv(outputPath)
   }
+
+
+  def rowMatrixVectorMult(
+                           rowMatrix: RowMatrix,
+                           vector: Seq[Double],
+                         ): Seq[Double] = {
+
+    val logger = LoggerFactory.getLogger(getClass)
+
+    val spark = rowMatrix.spark
+    import spark.implicits._
+
+
+    val startTime = System.nanoTime()
+
+    //Vector und Spalten auf alle Worker verteilen
+    val vectorBroadcast = spark.sparkContext.broadcast(vector)
+
+
+    val resultVector: Dataset[Double] = rowMatrix.rowDS.mapPartitions { partition =>
+      val colValues = rowMatrix.colElems
+      val vecValues = vectorBroadcast.value
+      partition.map { row =>
+        val rowValue = row.rowValue
+        colValues.zip(vecValues).map { case (colValue, vecValue) =>
+          rowMatrix.func(rowValue, colValue) * vecValue
+        }.sum
+      }
+    }
+
+    resultVector.count() //Sicherstellen, das resultVector berechnet ist
+    val endTime = System.nanoTime()
+    val duration = (endTime - startTime) / 1e9
+    logger.info(f"[INFO] Mult-Dauer: $duration%.2f sec")
+
+
+    resultVector.show()
+    resultVector.collect().toSeq
+  }
 }

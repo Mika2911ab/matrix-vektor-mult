@@ -45,16 +45,14 @@ object Solve {
     val A = new TFOCSRowMatrix(Aelems, Afunc)
 
     //TFOCS
-    val x = TFOCS.optimize(new SmoothQuad(b), A, new ProxL1(lambda), x0, numIterations = MaxIterations)  //Standardwert für numIterations = 200 | MAXIMALE ANZAHL AN ITERATIONEN
+    val (x, optimizationData) = TFOCS.optimize(new SmoothQuad(b), A, new ProxL1(lambda), x0, numIterations = MaxIterations)  //Standardwert für numIterations = 200 | MAXIMALE ANZAHL AN ITERATIONEN
     logger.info(s"[INFO] [NUMMULT]: $numMult")
-    logger.info(s"[INFO] Alle Apply-Laufzeiten: ${applyTimes.mkString(", ")}")
-    val totalTime = applyTimes.sum
-    logger.info(f"[INFO] Gesamtdauer aller Apply-Aufrufe: $totalTime%.3f sec")
+    val numIter = optimizationData.lossHistory.size
+    logger.info(s"[INFO] Anzahl Iterationen: $numIter")
 
-    x
+    (x, optimizationData)
 
   }
-
 
 
   //Row Matrix kompatibel mit TFOCS
@@ -193,8 +191,6 @@ object Solve {
     logger.info(s"[INFO] Anzahl Iterationen: $numIter")
 
     (x, optimizationData)
-
-
   }
 
 

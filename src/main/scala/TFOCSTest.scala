@@ -135,32 +135,54 @@ object useTFOCSFirstLGS {
 
     val b = readCsvFile("C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\2lzxOutputs\\bvector2lzx5k")
 
-    val result = Solve.SolveFirstLGSWithTFOCS(model2lzx, b, MaxIterations = 11)
+    val result = Solve.SolveFirstLGSWithTFOCS(model2lzx, b, lambda = 1e-100)
     val optData = result._2
 
-    println("---------------------------------------------------------------------------------------------------------")
-    println("")
-    println(optData.lossHistory.size)
-    println("")
-    println("---------------------------------------------------------------------------------------------------------")
+//    println("---------------------------------------------------------------------------------------------------------")
+//    println("")
+//    println(optData.lossHistory.size)
+//    println("")
+//    println("---------------------------------------------------------------------------------------------------------")
 
+    val x = result._1.values.toSeq
+    val xPath = "C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\TFOCS2lzx\\x_2lzx5k_i200_l1e-100"
+    SeqCSVConverter.writeSeqToCsv(x, xPath)
 
+    println(Double.MinPositiveValue)
   }
+
 
   import scala.io.Source
   import java.io.File
   def readCsvFile(path: String): Seq[Double] = {
     val file = new File(path)
 
-    // Prüfen, ob die Datei existiert und eine Datei ist
     if (!file.exists() || !file.isFile) {
       throw new IllegalArgumentException(s"Datei existiert nicht: $path")
     }
 
-    // Datei einlesen und jede Zeile als Double parsen
     val lines = Source.fromFile(file).getLines().toSeq
     val numbers = lines.map(_.toDouble)
 
     numbers
+  }
+}
+
+
+object useTFOCSSecondLGS {
+  def main(args: Array[String]): Unit = {
+    val model2lzx = new Model(
+      elements = BinarySTLParser.readBinarySTL("C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\Data\\2lzx\\2lzx-5k.stl"),
+      charges = PqrReader.readPqr("C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\Data\\2lzx\\2lzx-macro.pqr")
+//      params = Standardwert
+    )
+            //ToDo
+    val b = useTFOCSFirstLGS.readCsvFile("C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\2lzxOutputs\\bvector2lzx5k")
+
+    val result = Solve.SolveWithTFOCS(model2lzx.elements, Vfun.Vfun, b, lambda = 1e-10)
+
+    val q = result._1.values.toSeq
+    val qPath = "C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\TFOCS2lzx\\q\\q_2lzx5k_i200_l1e-100"
+    SeqCSVConverter.writeSeqToCsv(q, qPath)
   }
 }

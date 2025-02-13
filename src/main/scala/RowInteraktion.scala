@@ -18,37 +18,39 @@ class RowMatrix(
 
   import spark.implicits._
 
-  //  val colDS: Dataset[ColInfo] = colElems.zipWithIndex.map { case (value, index) => (index, value) }.toDS().map {
-  //    case (col, colVal) => ColInfo(col, colVal)
-  //  }
-
   val rowDS: Dataset[RowData] = rowElems.zipWithIndex.map { case (rowValue, rowIndex) =>
       RowData(rowIndex, rowValue)
     }.toDS()
 
-  //Brauch ich eigentlich nicht (???)
-//  def get(rowIndex: Int, colIndex: Int): Double = {
-//    val rowValue = rowElems(rowIndex)
-//    val colValue = colElems(colIndex)
-//    func(rowValue, colValue)
-//  }
+  //Da rowDS = colDS gilt, wird in diesem Fall colDS nicht benötigt.
+  //  val colDS: Dataset[ColInfo] = colElems.zipWithIndex.map { case (value, index) => (index, value) }.toDS().map {
+  //    case (col, colVal) => ColInfo(col, colVal)
+  //  }
+
+  def get(rowIndex: Int, colIndex: Int): Double = {
+    val rowValue = rowElems(rowIndex)
+    val colValue = colElems(colIndex)
+    func(rowValue, colValue)
+  }
 }
 
 
 object rowMult {
+
+  //Matrix-Vektor_Mult, wobei das Ergebnis automatisch in "outputPath" gespeichert wird
   def rowMatrixVectorMult(
                            rowMatrix: RowMatrix,
                            vector: Seq[Double],
                            outputPath: String
                          ): Unit = {
 
-    val logger = LoggerFactory.getLogger(getClass)
+    //val logger = LoggerFactory.getLogger(getClass)
 
     val spark = rowMatrix.spark
     import spark.implicits._
 
 
-    val startTime = System.nanoTime()
+    //val startTime = System.nanoTime()
 
     //Vector und Spalten auf alle Worker verteilen
     val vectorBroadcast = spark.sparkContext.broadcast(vector)
@@ -65,21 +67,20 @@ object rowMult {
       }
     }
 
-    resultVector.count() //Sicherstellen, das resultVector berechnet ist
-    val endTime = System.nanoTime()
-    val duration = (endTime - startTime) / 1e9
-    logger.info(f"[INFO] Mult-Dauer: $duration%.2f sec")
-
+//    resultVector.count() //Sicherstellen, das resultVector berechnet ist
+//    val endTime = System.nanoTime()
+//    val duration = (endTime - startTime) / 1e9
+//    logger.info(f"[INFO] Mult-Dauer: $duration%.2f sec")
 
     resultVector.show()
     resultVector
-      //.coalesce(1)
       .toDF("result")
       .write
       .csv(outputPath)
   }
 
 
+  //Matrix-Vektor-Mult, wobei das Ergbnis als Seq[Double] ausgegeben wird - kein outputPath, Ergebnis wird gespeichert
   def rowMatrixVectorMult(
                            rowMatrix: RowMatrix,
                            vector: Seq[Double],

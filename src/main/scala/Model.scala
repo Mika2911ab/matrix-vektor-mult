@@ -31,46 +31,32 @@ case class Charge(
 //  params = Params(λ = 4.0)  //einzelen Werte von params überschrieben oder halt nicht
 //)
 
-
-
 object PqrReader {
 
-  /**
-   * Reads a PQR file and returns a sequence of charges.
-   * @param filePath Path to the PQR file.
-   * @return Seq[Charge] containing all charges with non-zero values.
-   */
   def readPqr(filePath: String): Seq[Charge] = {
-    // Open the file and process each line
     val charges = Source.fromFile(filePath).getLines().flatMap { line =>
-      // Skip lines that don't start with "ATOM"
       if (!line.startsWith("ATOM")) None
       else {
-        // Split the line into parts, assuming fixed-width format for PQR
         try {
-          val x = line.substring(30, 38).trim.toDouble // Spalte 31-38
-          val y = line.substring(38, 46).trim.toDouble // Spalte 39-46
-          val z = line.substring(46, 54).trim.toDouble // Spalte 47-54
-          val charge = line.substring(54, 62).trim.toDouble // Spalte 55-62
+          val x = line.substring(30, 38).trim.toDouble
+          val y = line.substring(38, 46).trim.toDouble
+          val z = line.substring(46, 54).trim.toDouble
+          val charge = line.substring(54, 62).trim.toDouble
 
-          // Skip charges with zero value
           if (charge == 0.0) None
           else Some(Charge(Array(x, y, z), charge))
         } catch {
-          case _: Throwable => None // Handle malformed lines gracefully
+          case _: Throwable => None
         }
       }
-    }.toSeq // Convert to Seq
-
+    }.toSeq
     charges
   }
 
-  // Example usage
   def main(args: Array[String]): Unit = {
+    //Beispiel:
     val filePath = "C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\Data\\1c4k-macro.pqr"
     val charges = readPqr(filePath)
-
-    // Print the first 5 charges
     charges.take(5).foreach(println)
     println(s"Total charges: ${charges.size}")
   }

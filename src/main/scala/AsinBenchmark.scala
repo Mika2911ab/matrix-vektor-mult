@@ -29,7 +29,7 @@ object AsinBenchmark {
 
   def runBenchmarkAsin(numIter: Int): Double = {
     val random = new Random()
-    val values = Array.fill(numIter)(random.nextDouble() * 2 - 1) // Zufallswerte in [-1, 1]
+    val values = Array.fill(numIter)(random.nextDouble() * 2 - 1) //Zufallswerte in [-1, 1]
 
     val startTime = System.nanoTime()
 
@@ -38,9 +38,9 @@ object AsinBenchmark {
     }
 
     val endTime = System.nanoTime()
-    val durationMs = (endTime - startTime) / 1e6 // Umrechnung in ms
+    val durationMs = (endTime - startTime) / 1e6 //Umrechnung in ms
 
-    println(f"Laufzeit: $durationMs%.3f ms") // Ergebnis nutzen
+    println(f"Laufzeit: $durationMs%.3f ms")
     durationMs
   }
 
@@ -48,7 +48,7 @@ object AsinBenchmark {
 
   def runBenchmarkFMAsin(numIter: Int): Double = {
     val random = new Random()
-    val values = Array.fill(numIter)(random.nextDouble() * 2 - 1) // Zufallswerte in [-1, 1]
+    val values = Array.fill(numIter)(random.nextDouble() * 2 - 1) //Zufallswerte in [-1, 1]
 
     val startTime = System.nanoTime()
     for (i <- 0 until numIter) {
@@ -56,9 +56,9 @@ object AsinBenchmark {
     }
     val endTime = System.nanoTime()
 
-    val durationMs = (endTime - startTime) / 1e6 // Umrechnung in ms
+    val durationMs = (endTime - startTime) / 1e6 //Umrechnung in ms
 
-    println(f"Laufzeit: $durationMs%.3f ms") // Ergebnis nutzen
+    println(f"Laufzeit: $durationMs%.3f ms")
     durationMs
   }
 

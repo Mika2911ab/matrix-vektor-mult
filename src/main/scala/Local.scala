@@ -50,7 +50,6 @@ object Local {
   }
 
 
-  //ToDo: vllt effizienter spark zu übergeben, anstatt immer neu zu erstellen
   def vectorb(
              model: Model
              ): Seq[Double] = {
@@ -63,31 +62,22 @@ object Local {
     val qmol = Potentials.Qmol(model)
 
     //K * umol
-    val KumolOutput = "C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\2lzxOutputs\\Kumol2lzx5k"
-    //rowMult.rowMatrixVectorMult(K, umol, KumolOutput) //Ergebnis wird in KumolOutput geschrieben
-    val Kumol = SeqCSVConverter.readCsvAsSeq(KumolOutput)
+    val Kumol = rowMult.rowMatrixVectorMult(K, umol)
 
     //V * qmol
-    val VqmolOutput = "C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\2lzxOutputs\\Vqmul2lzx5k"
-    //rowMult.rowMatrixVectorMult(V, qmol, VqmolOutput) //Ergebnis wird in VqmolOutput geschrieben
-    val Vqmol = SeqCSVConverter.readCsvAsSeq(VqmolOutput)
+    val Vqmol = rowMult.rowMatrixVectorMult(V, qmol)
 
     //Kumol
     val leftPart = Kumol
-    //1/2 * umol
-    //val midPart = umol.map(x => 0.5 * x)
+    //2Pi * umol
     val midPart = umol.map(x => 2 * Pi * x)
     //εΩ/εΣ * Vqmol
     val rightPart = Vqmol.map(x => (model.params.εΩ/model.params.εΣ) * x)
-    //Kumol - 1/2 * umol
+    //Kumol - 2Pi * umol
     val leftSubMid = Math.subVector(leftPart, midPart)
-    //Kumol - 1/2 * umol - εΩ/εΣ * Vqmol
+    //Kumol - 2Pi * umol - εΩ/εΣ * Vqmol
     Math.subVector(leftSubMid, rightPart)
-
-//    val temp = Math.subVector(Kumol, (0.5*umol))
-//    Math.subVector(temp, ((model.params.εΩ/model.params.εΣ) * Vqmol))
   }
-
 
   def secondVectorb(
                    u: Seq[Double],
@@ -96,7 +86,7 @@ object Local {
 
     val lhs = u.map(x => 2 * Pi * x)
 
-    val rhs = rowMult.rowMatrixVectorMult(new RowMatrix(elems, elems, Kfun.Kfun), u) //Speichere den ab, brauche das aber eigentlich nicht
+    val rhs = rowMult.rowMatrixVectorMult(new RowMatrix(elems, elems, Kfun.Kfun), u)
 
     val result = lhs.zip(rhs).map{ case (x,y) => x+y }
 

@@ -19,13 +19,15 @@ object Solve {
   var numMult = 0
   var applyTimes: Seq[Double] = Seq()
 
+  //Nicht kompatibel für das erste LGS
   def SolveWithTFOCS(
                       Aelems: Seq[Triangle],
                       Afunc: (Triangle, Triangle) => Double,
                       Bvector: Seq[Double],
                       Initialx: Option[DenseVector] = None,
                       lambda: Double = 0.1,
-                      MaxIterations: Int = 200  //maximale Anzahl an Iterationen
+                      MaxIterations: Int = 200,  //maximale Anzahl an Iterationen
+                      Partitions: Int = 8
                     ): (DenseVector, TFOCS.OptimizationData[DVector]) = {
 
     if (Aelems.size != Bvector.size) {
@@ -39,7 +41,7 @@ object Solve {
     val x0 = Initialx.getOrElse(Vectors.zeros(Bvector.size).toDense)
 
     //Vector b, aufgeteilt in 8 Partitionen
-    val b = sc.parallelize(Bvector, 8).glom.map(new DenseVector(_))
+    val b = sc.parallelize(Bvector, numSlices = Partitions).glom.map(new DenseVector(_))
 
     //Matrix A als TFOCSRowMatrix (implizit)
     val A = new TFOCSRowMatrix(Aelems, Afunc)
@@ -51,7 +53,111 @@ object Solve {
     logger.info(s"[INFO] Anzahl Iterationen: $numIter")
 
     (x, optimizationData)
+  }
 
+  class TFOCSRowMatrix(
+                        elems: Seq[Triangle],
+                        func: (Triangle, Triangle) => Double
+                      ) extends LinearOperator[DenseVector, DVector] with Serializable {
+
+    //Matrix-Vektor-Mult aus RowInteraktion
+    //--------------------------------------------------------------------------------------------------------------------
+    override def apply(
+                        vector: DenseVector
+                      ): RDD[DenseVector] = {
+
+      //Laufzeit von apply testen
+      val startTime = System.nanoTime()
+
+      val sc = SparkContext.getOrCreate()
+      val spark = SparkSession.builder().getOrCreate()
+      import spark.implicits._
+
+      val vectorBroadcast = sc.broadcast(vector.values)
+
+      val rowDS = sc.parallelize(elems.zipWithIndex).map { case (rowValue, rowIndex) =>
+        RowData(rowIndex, rowValue)
+      }.toDS()
+
+      val resultVector: Dataset[Double] = rowDS.mapPartitions { partition =>
+        val colValues = elems
+        val vecValues = vectorBroadcast.value
+        partition.map { row =>
+          val rowValue = row.rowValue
+          colValues.zip(vecValues).map { case (colValue, vecValue) =>
+            func(rowValue, colValue) * vecValue
+          }.sum
+        }
+      }
+
+      //Dataset[Double] -> RDD[DenseVector]
+      val resultRDD = resultVector
+        .rdd
+        .mapPartitions(iter => Iterator(new DenseVector(iter.toArray)))
+
+      //vectorBroadcast.destroy()
+      numMult += 1
+
+      //Laufzeit
+      val endTime = System.nanoTime()
+      val duration = (endTime - startTime) / 1e9
+      logger.info(f"[INFO] Apply-Dauer: $duration%.2f sec")
+      applyTimes = applyTimes :+ duration
+
+      resultRDD
+    }
+    //--------------------------------------------------------------------------------------------------------------------
+
+    //Transponierte Matrix mit Matrix-Vektor-Mult
+    //--------------------------------------------------------------------------------------------------------------------
+    override def t: LinearOperator[RDD[DenseVector], DenseVector] = {
+      new LinearOperator[RDD[DenseVector], DenseVector] with Serializable {
+
+        //Matrix-Vektor-Mult für t
+        override def apply(
+                            y: RDD[DenseVector]
+                          ): DenseVector = {
+
+          val startTime = System.nanoTime()
+
+          val sc = SparkContext.getOrCreate()
+          val spark = SparkSession.builder().getOrCreate()
+          import spark.implicits._
+
+          val yValuesArray = y.flatMap(_.values).collect()
+          val vectorBroadcast = sc.broadcast(yValuesArray)
+
+          val rowDS = sc.parallelize(elems.zipWithIndex).map { case (rowValue, rowIndex) =>
+            RowData(rowIndex, rowValue)
+          }.toDS()
+
+          val resultVector: Dataset[Double] = rowDS.mapPartitions { partition =>
+            val colValues = elems
+            val vecValues = vectorBroadcast.value
+            partition.map { row =>
+              val rowValue = row.rowValue
+              colValues.zip(vecValues).map { case (colValue, vecValue) =>
+                func(colValue, rowValue) * vecValue
+              }.sum
+            }
+          }
+
+          //Dataset[Double] => DenseVector
+          val resultDenseVector = new DenseVector(resultVector.collect())
+
+          numMult += 1
+
+          val endTime = System.nanoTime()
+          val duration = (endTime - startTime) / 1e9
+          logger.info(f"[INFO] T.Apply-Dauer: $duration%.2f sec")
+          applyTimes = applyTimes :+ duration
+
+          resultDenseVector
+        }
+
+        override def t: LinearOperator[DenseVector, RDD[DenseVector]] = TFOCSRowMatrix.this
+      }
+    }
   }
 
 
@@ -169,7 +275,8 @@ object Solve {
                       Bvector: Seq[Double],
                       Initialx: Option[DenseVector] = None,
                       lambda: Double = 0.1,
-                      MaxIterations: Int = 200 //maximale Anzahl an Iterationen
+                      MaxIterations: Int = 200, //maximale Anzahl an Iterationen
+                      Partitions: Int = 8
                     ): (DenseVector, TFOCS.OptimizationData[DVector]) = {
 
     val conf = new SparkConf().setAppName("TFOCS Test").setMaster("local[*]")
@@ -179,7 +286,7 @@ object Solve {
     val x0 = Initialx.getOrElse(Vectors.zeros(Bvector.size).toDense)
 
     //Vector b, aufgeteilt in 8 Partitionen
-    val b = sc.parallelize(Bvector, 8).glom.map(new DenseVector(_))
+    val b = sc.parallelize(Bvector, numSlices = Partitions).glom.map(new DenseVector(_))
 
     //Matrix A als TFOCSRowMatrix (implizit)
     val A = new TFOCSRowMatrixA(model)
@@ -191,112 +298,5 @@ object Solve {
     logger.info(s"[INFO] Anzahl Iterationen: $numIter")
 
     (x, optimizationData)
-  }
-
-
-  class TFOCSRowMatrix(
-                        elems: Seq[Triangle],
-                        func: (Triangle, Triangle) => Double
-                      ) extends LinearOperator[DenseVector, DVector] with Serializable {
-
-    //Matrix-Vektor-Mult aus RowInteraktion
-    //--------------------------------------------------------------------------------------------------------------------
-    override def apply(
-                        vector: DenseVector
-                      ): RDD[DenseVector] = {
-
-      //Laufzeit von apply testen
-      val startTime = System.nanoTime()
-
-      val sc = SparkContext.getOrCreate()
-      val spark = SparkSession.builder().getOrCreate()
-      import spark.implicits._
-
-      val vectorBroadcast = sc.broadcast(vector.values)
-
-      //case class RowData(rowIndex: Int, rowValue: Triangle)
-      val rowDS = sc.parallelize(elems.zipWithIndex).map { case (rowValue, rowIndex) =>
-        RowData(rowIndex, rowValue)
-      }.toDS()
-
-      val resultVector: Dataset[Double] = rowDS.mapPartitions { partition =>
-        val colValues = elems
-        val vecValues = vectorBroadcast.value
-        partition.map { row =>
-          val rowValue = row.rowValue
-          colValues.zip(vecValues).map { case (colValue, vecValue) =>
-            func(rowValue, colValue) * vecValue
-          }.sum
-        }
-      }
-
-      //Dataset[Double] -> RDD[DenseVector]
-      val resultRDD = resultVector
-        .rdd
-        .mapPartitions(iter => Iterator(new DenseVector(iter.toArray)))
-
-      //vectorBroadcast.destroy()
-      numMult += 1
-
-      //Laufzeit
-      val endTime = System.nanoTime()
-      val duration = (endTime - startTime) / 1e9
-      logger.info(f"[INFO] Apply-Dauer: $duration%.2f sec")
-      applyTimes = applyTimes :+ duration
-
-      resultRDD
-    }
-    //--------------------------------------------------------------------------------------------------------------------
-
-    //Transponierte Matrix mit Matrix-Vektor-Mult
-    //--------------------------------------------------------------------------------------------------------------------
-    override def t: LinearOperator[RDD[DenseVector], DenseVector] = {
-      new LinearOperator[RDD[DenseVector], DenseVector] with Serializable {
-
-        //Matrix-Vektor-Mult für t
-        override def apply(
-                            y: RDD[DenseVector]
-                          ): DenseVector = {
-
-          val startTime = System.nanoTime()
-
-          val sc = SparkContext.getOrCreate()
-          val spark = SparkSession.builder().getOrCreate()
-          import spark.implicits._
-
-          val yValuesArray = y.flatMap(_.values).collect()
-          val vectorBroadcast = sc.broadcast(yValuesArray)
-
-          val rowDS = sc.parallelize(elems.zipWithIndex).map { case (rowValue, rowIndex) =>
-            RowData(rowIndex, rowValue)
-          }.toDS()
-
-          val resultVector: Dataset[Double] = rowDS.mapPartitions { partition =>
-            val colValues = elems
-            val vecValues = vectorBroadcast.value
-            partition.map { row =>
-              val rowValue = row.rowValue
-              colValues.zip(vecValues).map { case (colValue, vecValue) =>
-                func(colValue, rowValue) * vecValue
-              }.sum
-            }
-          }
-
-          //Dataset[Double] => DenseVector
-          val resultDenseVector = new DenseVector(resultVector.collect())
-
-          numMult += 1
-
-          val endTime = System.nanoTime()
-          val duration = (endTime - startTime) / 1e9
-          logger.info(f"[INFO] T.Apply-Dauer: $duration%.2f sec")
-          applyTimes = applyTimes :+ duration
-
-          resultDenseVector
-        }
-
-        override def t: LinearOperator[DenseVector, RDD[DenseVector]] = TFOCSRowMatrix.this
-      }
-    }
   }
 }

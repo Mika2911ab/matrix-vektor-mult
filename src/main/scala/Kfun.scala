@@ -15,7 +15,6 @@ object Kfun {
                dist: Double
              ): Array[Double] = {
     Math.sub(xi, Math.smul(n, dist))
-
   }
 
   //NESSie Zeile 368
@@ -100,19 +99,4 @@ object Kfun {
           FastMath.asin(sinφ2))
 //58/57/57
   }
-
-  //Etwa 5sec schneller
-  //Macht nur kleine Fälle schneller
-//  def fastAsin(x: Double): Double = {
-//    if (x.abs < 0.1) {
-//      x + (x * x * x) / 6 + (x * x * x * x * x) / 120
-//    } else {
-//      FastMath.asin(x)
-//    }
-//  }
-
-
-
-
-
 }

@@ -9,7 +9,7 @@ case class BEM(
               )
 
 //NESSie: bem/post.jl Zeile 65
-object post {
+object Post {
 
   val etol = 1.45e-8
 
@@ -19,17 +19,16 @@ object post {
         ): Seq[Double] = {
 
     //result vector
-    var φ = Seq.fill(Ξ.size)(0.0)
+    var φ = Array.fill(Ξ.size)(0.0)
 
     //φ  = -[W ⋅ u](ξ)
-    φ = laplacecoll("DoubleLayer", φ, bem.model.elements, Ξ, bem.q)
+    φ = laplacecoll("DoubleLayer", φ, bem.model.elements, Ξ, bem.u).toArray
     φ.indices.foreach(i => φ(i) *= -1)
 
     //φ += [Vtilde ⋅ q](ξ)
-    φ = laplacecoll("SingleLayer", φ, bem.model.elements, Ξ, bem.q)
-
+    φ = laplacecoll("SingleLayer", φ, bem.model.elements, Ξ, bem.q).toArray
     //φ *= 1/4π
-    φ.indices.foreach(i => φ(i) *= (1 / 4 * Pi))
+    φ.indices.foreach(i => φ(i) *= (1.0 / (4.0 * Pi)))
 
     //φ += 1/εΩ ⋅ φ*mol(ξ)
     val x = Potentials.φmol(Ξ, bem.model.charges)
@@ -45,14 +44,12 @@ object post {
 
   //NESSie base/constants Zeile 29/55
   def potprefactor(): Double = {
-    val ε0 = 1 / (4* Pi * 1e-7 * (299792458 * 299792458))
-    val ec = 1.602176e-9
-
-    ec / (4 * Pi) / ε0
+    //Berechnung stimmt nicht, aber sollte sowieso 14.399... rauskommen
+//    val ε0 = 1 / (4* Pi * 1e-7 * (299792458 * 299792458))
+//    val ec = 1.602176e-9
+//    ec / (4 * Pi) / ε0
+    14.399639772478396
   }
-
-
-
 
   def laplacecoll(
                    ptype: String,

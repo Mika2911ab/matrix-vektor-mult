@@ -21,6 +21,14 @@ object Potentials {
     model.elements.map(ξ => φmol(ξ.xi, model.charges))
   }
 
+  //für post
+  def φmol(
+            Ξ: Seq[Seq[Double]],
+            charges: Seq[Charge]
+          ): Seq[Double] = {
+    Ξ.map(center => φmol(center.toArray, charges))
+  }
+
   //Bestimmen der einzelnen Werte
   def φmol(
             ξ: Array[Double],

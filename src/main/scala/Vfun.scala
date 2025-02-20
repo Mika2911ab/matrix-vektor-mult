@@ -23,10 +23,10 @@ object Vfun {
                   dist: Double
                 ): Double = {
 
-      val a = laplacepot(xi, elem.x, elem.y, elem.nVector, dist)
-      val b = laplacepot(xi, elem.y, elem.z, elem.nVector, dist)
-      val c = laplacepot(xi, elem.z, elem.x, elem.nVector, dist)
-      a+b+c
+      laplacepot(xi, elem.x, elem.y, elem.nVector, dist) +
+      laplacepot(xi, elem.y, elem.z, elem.nVector, dist) +
+      laplacepot(xi, elem.z, elem.x, elem.nVector, dist)
+
   }
 
   //NESSIE Zeile 92

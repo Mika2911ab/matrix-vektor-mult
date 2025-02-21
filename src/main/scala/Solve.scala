@@ -293,9 +293,9 @@ object Solve {
 
     //TFOCS
     val (x, optimizationData) = TFOCS.optimize(new SmoothQuad(b), A, new ProxL1(lambda), x0, numIterations = MaxIterations) //Standardwert für numIterations = 200 | MAXIMALE ANZAHL AN ITERATIONEN
-    logger.info(s"[INFO] [NUMMULT]: $numMult")
+    logger.info(s"[INFO] [NUMMULT] (1.LGS-Solver): $numMult")
     val numIter = optimizationData.lossHistory.size
-    logger.info(s"[INFO] Anzahl Iterationen: $numIter")
+    logger.info(s"[INFO] Anzahl Iterationen (1.LGS-Solver): $numIter")
 
     (x, optimizationData)
   }

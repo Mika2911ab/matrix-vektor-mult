@@ -42,6 +42,37 @@ object Post {
   }
 
 
+  def φΣ(
+          Ξ: Seq[Seq[Double]],
+          bem: BEM
+        ): Seq[Double] = {
+
+    //result vector
+    var φ = Array.fill(Ξ.size)(0.0)
+
+    //φ  = -εΩ/εΣ ⋅ [Vtilde ⋅ (q + qmol)](ξ)
+    var buf = bem.q.toArray
+    buf.indices.foreach(i => buf(i) += 1.0 * bem.qmol(i))
+    φ = laplacecoll("SingleLayer", φ, bem.model.elements, Ξ, buf).toArray
+    φ.indices.foreach(i => φ(i) *= -bem.model.params.εΩ/bem.model.params.εΣ)
+
+    //φ += [W ⋅ (u + umol)](ξ)
+    buf = bem.u.toArray
+    buf.indices.foreach(i => buf(i) += 1.0 * bem.umol(i))
+    φ = laplacecoll("DoubleLayer", φ, bem.model.elements, Ξ, buf).toArray
+
+    //Apply remaining prefactors:
+    val factor = potprefactor()/ (4 * Pi)
+    φ.indices.foreach(i => φ(i) *= factor)
+
+    φ
+  }
+
+
+
+
+
+
   //NESSie base/constants Zeile 29/55
   def potprefactor(): Double = {
     //Berechnung stimmt nicht, aber sollte sowieso 14.399... rauskommen

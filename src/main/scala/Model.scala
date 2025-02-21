@@ -14,7 +14,7 @@ case class Model(
 case class Params(
                    εΩ: Double = 2.0,
                    εΣ: Double = 78.0,
-                   εinf: Double = 1.8,    //Syntaxpeoblem mit ∞
+                   εinf: Double = 1.8,    //Syntaxproblem mit ∞
                    λ: Double = 20.0
                  )
 

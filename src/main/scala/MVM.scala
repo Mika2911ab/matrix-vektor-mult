@@ -1,17 +1,7 @@
-import Solve.getClass
-import org.apache.spark.{SparkConf, SparkContext}
-import org.apache.spark.mllib.linalg.{BLAS, DenseVector, Vectors}
-import org.apache.spark.mllib.optimization.tfocs.fs.dvector.double._
-import org.apache.spark.mllib.optimization.tfocs.fs.vector.double._
+import org.apache.spark.mllib.linalg.{DenseVector}
 import org.apache.spark.mllib.optimization.tfocs.TFOCS
-import org.apache.spark.mllib.optimization.tfocs.vs.dvector._
-import org.apache.spark.mllib.optimization.tfocs.vs.vector._
-import org.apache.spark.mllib.optimization.tfocs.LinearOperator
 import org.apache.spark.mllib.optimization.tfocs.VectorSpace._
-import org.apache.spark.mllib.optimization.tfocs.fs.vector.dvector.LinopMatrix
-import org.apache.spark.rdd.RDD
-import org.apache.spark.sql.{Dataset, SparkSession}
-import org.slf4j.LoggerFactory
+
 
 
 object MVM {
@@ -19,7 +9,7 @@ object MVM {
   //Beispiel Workflow. Alle Standardwerte wie params, Partitions etc. unverändert
   def exampleWorkflow(
                      elementsPath: String, //Pfad zur .stl Datei mit Dreiecken
-                     chargesPath: String,  //Pfad zur .sql Datei mit Charges
+                     chargesPath: String,  //Pfad zur .pqr Datei mit Charges
                      Ξ: Seq[Seq[Double]]   //Beobachtungspunkte. Nur für das Postprocessing
 
                      ): Unit = {
@@ -93,7 +83,7 @@ object MVM {
 
     Solve.SolveFirstLGSWithTFOCS(model, rhs, lambda = lambda, MaxIterations = maxIter, Partitions = partitions)
   }
-  def SolveFirstLGS(
+  def SolveFirstLGSwithoutRHS(
                      model: Model,
                      //rhs: Seq[Double], //(b)
 

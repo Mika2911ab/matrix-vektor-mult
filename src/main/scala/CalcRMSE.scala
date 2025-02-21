@@ -1,7 +1,6 @@
 import org.apache.spark.sql.{DataFrame, Dataset, SparkSession}
 import org.apache.spark.sql.functions._
 import org.apache.spark.{SparkConf, SparkContext}
-import scala.math._
 
 object CalcRMSE {
 

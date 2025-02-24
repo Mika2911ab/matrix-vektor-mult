@@ -1,3 +1,4 @@
+import org.apache.spark.broadcast.Broadcast
 import org.apache.spark.{SparkConf, SparkContext}
 import org.apache.spark.mllib.linalg.{BLAS, DenseVector, Vectors}
 import org.apache.spark.mllib.optimization.tfocs.fs.dvector.double._
@@ -7,7 +8,6 @@ import org.apache.spark.mllib.optimization.tfocs.vs.dvector._
 import org.apache.spark.mllib.optimization.tfocs.vs.vector._
 import org.apache.spark.mllib.optimization.tfocs.LinearOperator
 import org.apache.spark.mllib.optimization.tfocs.VectorSpace._
-import org.apache.spark.mllib.optimization.tfocs.fs.vector.dvector.LinopMatrix
 import org.apache.spark.rdd.RDD
 import org.apache.spark.sql.{Dataset, SparkSession}
 import org.slf4j.LoggerFactory
@@ -18,6 +18,11 @@ object Solve {
 
   var numMult = 0
   var applyTimes: Seq[Double] = Seq()
+
+  var nTimes: Seq[Double] = Seq()
+  var tTimes: Seq[Double] = Seq()
+
+  var tTimesWithoutCollect: Seq[Double] = Seq()
 
   //Nicht kompatibel für das erste LGS
   def SolveWithTFOCS(
@@ -160,15 +165,14 @@ object Solve {
     }
   }
 
-
-  //Row Matrix kompatibel mit TFOCS
   class TFOCSRowMatrixA(
-                             model: Model
-                           ) extends LinearOperator[DenseVector, DVector] with Serializable {
+                         model: Model
+                       ) extends LinearOperator[DenseVector, DVector] with Serializable {
 
     val Amatrix = Local.matrixA(model)
     val elems = model.elements
     val func = Amatrix.func
+
     //Matrix-Vektor-Mult aus RowInteraktion
     //--------------------------------------------------------------------------------------------------------------------
     override def apply(
@@ -213,6 +217,7 @@ object Solve {
       val duration = (endTime - startTime) / 1e9
       logger.info(f"[INFO] Apply-Dauer: $duration%.2f sec")
       applyTimes = applyTimes :+ duration
+      nTimes = nTimes :+ duration
 
       resultRDD
     }
@@ -252,6 +257,8 @@ object Solve {
             }
           }
 
+          val withOutCollectTime = System.nanoTime()
+
           //Dataset[Double] => DenseVector
           val resultDenseVector = new DenseVector(resultVector.collect())
 
@@ -261,6 +268,12 @@ object Solve {
           val duration = (endTime - startTime) / 1e9
           logger.info(f"[INFO] T.Apply-Dauer: $duration%.2f sec")
           applyTimes = applyTimes :+ duration
+          tTimes = tTimes :+ duration
+
+
+          val withOutCollectDuration = (withOutCollectTime - startTime) / 1e9
+          tTimesWithoutCollect = tTimesWithoutCollect :+ withOutCollectDuration
+
 
           resultDenseVector
         }
@@ -296,6 +309,22 @@ object Solve {
     logger.info(s"[INFO] [NUMMULT] (1.LGS-Solver): $numMult")
     val numIter = optimizationData.lossHistory.size
     logger.info(s"[INFO] Anzahl Iterationen (1.LGS-Solver): $numIter")
+    logger.info(s"[INFO] MultRunTimes: $applyTimes")
+    val totalMultTimes = applyTimes.sum
+    logger.info(s"[INFO] Total Time for Mults: $totalMultTimes")
+
+    logger.info(s"[INFO] Normal-MultRunTimes: $nTimes")
+    val ntotalMultTimes = nTimes.sum
+    logger.info(s"[INFO] Total Time for Normal-Mults: $ntotalMultTimes")
+
+    logger.info(s"[INFO] Transpo-MultRunTimes: $tTimes")
+    val ttotalMultTimes = tTimes.sum
+    logger.info(s"[INFO] Total Time for Transpo-Mults: $ttotalMultTimes")
+
+    val twithoutCollectMultTimes = tTimesWithoutCollect.sum
+    logger.info(s"[INFO] Time for Transpo-Mults without Collect: $twithoutCollectMultTimes")
+
+
 
     (x, optimizationData)
   }

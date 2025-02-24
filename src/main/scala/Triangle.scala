@@ -11,7 +11,11 @@ case class Triangle(
                      nVector: Array[Double],
                      xi: Array[Double],
                      distorig: Double
-)
+                   ) {
+  override def toString: String = {
+    s"Triangle(\n  x = ${x.mkString("[", ", ", "]")},\n  y = ${y.mkString("[", ", ", "]")},\n  z = ${z.mkString("[", ", ", "]")},\n  nVector = ${nVector.mkString("[", ", ", "]")},\n  xi = ${xi.mkString("[", ", ", "]")},\n  distorig = $distorig\n)"
+  }
+}
 
 object TriangleProps{
   def xi(
@@ -127,7 +131,49 @@ object BinarySTLParser {
     val filePath = "C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\Data\\1c4k-15k.stl"
 
     val triangles = readBinarySTL(filePath)
-    println(s"Parsed ${triangles.length} triangles")
+    println(s"Num-Triangles: ${triangles.length}")
+    triangles.take(5).foreach(println)
+  }
+}
+
+object OFFParser {
+  def readOFF(filePath: String): Seq[Triangle] = {
+    val lines = Source.fromFile(filePath).getLines().toList
+
+    val Array(numVertices, numFaces, _) = lines(1).split(" ").map(_.toInt)
+
+    val vertices = lines.slice(2, 2 + numVertices).map { line =>
+      line.trim.split("\\s+").map(_.toDouble)
+    }
+
+    val triangles = lines.slice(2 + numVertices, 2 + numVertices + numFaces).flatMap { line =>
+      val parts = line.trim.split("\\s+").map(_.toInt)
+      val numPoints = parts(0)
+
+      if (numPoints == 3) {
+        val indices = parts.slice(1, 4)
+        val v1 = vertices(indices(0))
+        val v2 = vertices(indices(1))
+        val v3 = vertices(indices(2))
+
+        val nVec = TriangleProps.nVec(v1, v2, v3)
+        val xi = TriangleProps.xi(v1, v2, v3)
+        val distorig = TriangleProps.distorig(v1, v2, v3)
+
+        Some(Triangle(v1, v2, v3, nVec, xi, distorig))
+      } else {
+        None
+      }
+    }.toSeq
+
+    triangles
+  }
+  def main(args: Array[String]): Unit = {
+    //testen
+    val filePath = "C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\Data\\born\\ca.off"
+    val triangles = readOFF(filePath)
+
+    println(s"Num-Triangles: ${triangles.length}")
     triangles.take(5).foreach(println)
   }
 }

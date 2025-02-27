@@ -73,7 +73,6 @@ object CalcRMSE {
 
     val rmse = math.sqrt(mse)
 
-    // Ausgabe
     println("---------------------------------------------------------------------------------------------------------")
     println("")
     println(s"RMSE: $rmse")

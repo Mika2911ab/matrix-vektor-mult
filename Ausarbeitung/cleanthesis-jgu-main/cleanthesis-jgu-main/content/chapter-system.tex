@@ -3,42 +3,69 @@
 \chapter{System}
 \label{sec:system}
 
-\cleanchapterquote{Innovation distinguishes between a leader and a follower.}{Steve Jobs}{(CEO Apple Inc.)}
 
-\Blindtext[2][1]
 
-\section{System Section 1}
+
+\section{Matrix-Vektor-Multiplikation in Spark}
 \label{sec:system:sec1}
+Wie habe ich die Matrix-Vektor-Mult in Spark umgesetzt? \\
+-> Verteilen der RowElems und des Vektors an alle Worker (Broadcast) \\
+-> Partitionierung der Zeilen \\
+-> Partion bestimmt alle Produkte einer Zeile und summiert diese
+Den wichtigen Code-Abschnitt zeigen (Hier oder im Programmausdrucksverzeichnis) \\
+-> Erklären was im Code passiert \\
+-> Was macht Spark da \\
+Warum macht diese umsetztung Sinn? \\
+-> Gleichmäßige aufteilung in Partitionen \\
+-> Produkte der Zeilen müssen summiert werden \\
+-> Matrix liegt nie explizit vor \\
+Welche Einschränkungen gibt es? \\
+-> Ergebnisse müssen zusammen geschrieben werden (collect), das dauert \\
+\textbf{Performance und Skalierbarkeit schon hier oder bei den Results?} \\
 
-\Blindtext[1][2]
 
-\begin{figure}[htb]
-	\includegraphics[width=\textwidth]{gfx/Clean-Thesis-Figure}
-	\caption{Figure example: \textit{(a)} example part one, \textit{(c)} example part two; \textit{(c)} example part three}
-	\label{fig:system:example1}
-\end{figure}
 
-\Blindtext[1][2]
-
-\section{System Section 2}
+\section{Lokale Protein-Elektrostatik-Berechnung in Scala/Spark}
 \label{sec:system:sec2}
+Wie wurde das restliche Juliaprojekt in Spark/Scala umgeschrieben: \\
+Inputs: \\
+-> Dreiecke \\
+-> Charges \\
+-> Potentiale \\
+\textbf{Wie stark soll ich auf den Code eingehen? Soll ich z.B. meine Dreiecksklasse beschreiben und erklären?} \\
+Interaktionsfunktionen: \\
+-> Implementierung von Vfun und Kfun wie in NESSie \\
+-> Zur Überprüfung der Ergebnisse: Matrix mit den Funktionen und echten Daten mal ones. Ergebnis mit NESSie verglichen (RMSE) \\
+\textbf{Muss ich erklären was der RMSE ist und wie man ihn bestimmt?} \\
+-> asin-Problem. scala.asin ist ~15x langsamer als Julia. Starker Laufzeitverlust. FastMath.asin nur ~5x langsamer. RMSE(scala.asin, FastMath.asin) akzeptabel \\
+-> Verwendung des Kollokationsverfahrens \\
+-> Funktionen basieren vollständig auf Scala, also ohne Spark \\
+Potentiale: \\
+Implementierung von $\phi_{\text{mol}}$, $\nabla \phi_{\text{mol}}$, $q_{\text{mol}}$ und $u_{\text{mol}}$ \\
+-> Auch hier: Überprüfung der Ergebnisse durch RMSE \\
+-> Auch hier: der Teil ohne Spark \\
+Gleichungssysteme: \\
+-> Aufstellen des ersten Gleichungssystems \\
+-> Dazu alles miteinander verbinden \\
+\textbf{IDENTITÄTSMATRIX noch richtig implementieren??} \\
+-> Durch Solver u bestimmen lassen \\
+-> Zweites LGS aufstellen \\
+-> Durch Solver q bestimmen \\
+Postprocessing \\
+-> Implementierung von $\phi_{\Omega}$ und $\phi_{\Sigma}$ (elektrostatische Potentiale) \\
 
-\Blindtext[1][2]
 
-\begin{figure}[htb]
-	\includegraphics[width=\textwidth]{gfx/Clean-Thesis-Figure}
-	\caption{Another Figure example: \textit{(a)} example part one, \textit{(c)} example part two; \textit{(c)} example part three}
-	\label{fig:system:example2}
-\end{figure}
 
-\Blindtext[2][2]
-
-\section{System Section 3}
+\section{Anbindung an den TFOC-Solver}
 \label{sec:system:sec3}
+-> Der Solver verwendet eine eigene Klasse LinopMatrix \\
+-> LinopMatrix hat die Operationen: apply und t.apply \\
+-> LinopMatrix kann implizit funktionieren (es niemals eine explizite Matrix gefordert) \\
+-> Neue Matrix mit meiner Matrix-Vektor-Mult in apply und t.apply \\
+-> für t.apply (Transponierte Matrix-Vektor-Mult) werden die func inputs einfach vertauscht \\
 
-\Blindtext[4][2]
+
 
 \section{Conclusion}
 \label{sec:system:conclusion}
-
-\Blindtext[2][1]
+Gegen Ende machen \\

@@ -3,83 +3,47 @@
 \chapter{Einleitung}
 \label{sec:intro}
 
-%KP, Quote Beispiel oder so
-%\cleanchapterquote{You can’t do better design with a computer, but you can speed up your work enormously.}{Wim Crouwel}{(Graphic designer and typographer)}
+- Weiß noch nicht so ganz was hier hinsoll
 
-\Blindtext[2][2]
-
-\section{Postcards: My Address}
-\label{sec:intro:address}
-
-\textbf{Ricardo Langner} \\
-Alfred-Schrapel-Str. 7 \\
-01307 Dresden \\
-Germany
-
-
-\section{Motivation and Problem Statement}
+\section{Motivation und Problemstellung}
 \label{sec:intro:motivation}
+Worum geht es überhaupt? \\
+-> Matrix-Vektor-Mult mit Spark (und Scala) für implizite Matrizen \\
+-> implizite Matrizen: Matrizen die zu groß sind zum expliziten Speichern. Nur die Funktion um die Werte zu bestimmen wird abgespeichert \\
+-> Es existiert eine Refernzimplimentierung mit Julia und CUDA, ist das mit Spark besser?
 
-\Blindtext[3][1]~\cite{Jurgens:2000,Jurgens:1995,Miede:2011,Kohm:2011,Apple:keynote:2010,Apple:numbers:2010,Apple:pages:2010}
+Auf was wird das ganze Angewendet? \\
+-> " solvers for local protein electrostatics computations in structured solvents " (NESSie) \\
+-> Die Systemmatrizen sind teilweise extrem groß ($60k \cdot 60k = 3,6Mrd$) \\
+-> Dafür müssen Gleichungssysteme gelöst werden \\
+-> Zum lösen der LGS braucht es Solver die wiederholt Matrix-Vektor-Mults durchführen \\
 
 \section{Results}
 \label{sec:intro:results}
+Hier schon die Results???\\
+\\
+Alles nur kurz: \\
+Spark ist langsamer als Julia, warum? \\
+Wo ist Spark besser, wo Julia? \\
+Wo kann das Spark programm noch optimiert werden? \\
 
-\Blindtext[1][2]
 
 \subsection{Some References}
 \label{sec:intro:results:refs}
+Was soll hier rein?\\
+Hier NESSie erklären oder später in Related Work???
 
-\cite{WEB:GNU:GPL:2010,WEB:Miede:2011}
-\Blindtext[1][1]
+
+
+% \cite{WEB:GNU:GPL:2010,WEB:Miede:2011}
 
 \subsubsection{Methodology}
-\label{sec:intro:results:refs:method}
+Was soll hier rein?
 
-\Blindtext[1][2]
-
-\paragraph{Strategy 1}
-\Blindtext[1][1]
-
-\begin{lstlisting}[language=Python, caption={This simple helloworld.py file prints Hello World.}, label={lst:pyhelloworld}]
-#!/usr/bin/env python
-print("Hello World")
-\end{lstlisting}
-In \autoref{lst:pyhelloworld} some code is shown.
-
-\paragraph{Strategy 2}
-\Blindtext[1][1]
-
-\begin{lstlisting}[language=Python, caption={This is a bubble sort function.}, label={lst:pybubblesort}]
-#!/usr/bin/env python
-def bubble_sort(list):
-    for num in range(len(list)-1, 0, -1):
-        for i in range(num):
-            if list[i] > list[i+1]:
-                tmp = list[i]
-                list[i] = list[i+1]
-                list[i+1] = tmp
-
-alist = [34,67,2,4,65,16,17,95,20,31]
-bubble_sort(list)
-print(list)
-\end{lstlisting}
-In~\ref{lst:pybubblesort} some code is shown.
 
 \section{Thesis Structure}
 \label{sec:intro:structure}
-
-\textbf{Chapter \ref{sec:related}} \\[0.2em]
-\blindtext
-
-\textbf{Chapter \ref{sec:system}} \\[0.2em]
-\blindtext
-
-\textbf{Chapter \ref{sec:concepts}} \\[0.2em]
-\blindtext
-
-\textbf{Chapter \ref{sec:concepts}} \\[0.2em]
-\blindtext
-
-\textbf{Chapter \ref{sec:conclusion}} \\[0.2em]
-\blindtext
+Aufbau der Thesis \\
+Wo steht was \\
+Jedes Kapitel kurz zusammenfassen \\
+Eher gegen Ende machen

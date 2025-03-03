@@ -8,62 +8,89 @@
 
 \section{Matrix-Vektor-Multiplikation in Spark}
 \label{sec:system:sec1}
-Wie habe ich die Matrix-Vektor-Mult in Spark umgesetzt? \\
--> Verteilen der RowElems und des Vektors an alle Worker (Broadcast) \\
--> Partitionierung der Zeilen \\
--> Partion bestimmt alle Produkte einer Zeile und summiert diese
-Den wichtigen Code-Abschnitt zeigen (Hier oder im Programmausdrucksverzeichnis) \\
--> Erklären was im Code passiert \\
--> Was macht Spark da \\
-Warum macht diese umsetztung Sinn? \\
--> Gleichmäßige aufteilung in Partitionen \\
--> Produkte der Zeilen müssen summiert werden \\
--> Matrix liegt nie explizit vor \\
-Welche Einschränkungen gibt es? \\
--> Ergebnisse müssen zusammen geschrieben werden (collect), das dauert \\
-\textbf{Performance und Skalierbarkeit schon hier oder bei den Results?} \\
+\noindent\textbf{Wie habe ich die Matrix-Vektor-Mult in Spark umgesetzt?}
+\begin{itemize}
+    \item Verteilen der RowElems und des Vektors an alle Worker (Broadcast)
+    \item Partitionierung der Zeilen
+    \item Partion bestimmt alle Produkte einer Zeile und summiert diese
+    \item Den wichtigen Code-Abschnitt zeigen
+    \item Erklären was im Code passiert
+    \item Was macht Spark da
+\end{itemize}
+
+\noindent\textbf{Warum macht diese umsetztung Sinn?}
+\begin{itemize}
+    \item Gleichmäßige aufteilung in Partitionen
+    \item Produkte der Zeilen müssen summiert werden
+    \item Matrix liegt nie explizit vor
+\end{itemize}
+
+\noindent\textbf{Welche Einschränkungen gibt es?}
+\begin{itemize}
+    \item Ergebnisse müssen zusammen geschrieben werden (collect), was dauert
+\end{itemize}
+
+\colorbox{yellow}{Performance und Skalierbarkeit schon hier oder bei den Results?} \\
+\colorbox{yellow}{Programmcode hier oder im Programmausdrucksverzeichnis}
 
 
 
 \section{Lokale Protein-Elektrostatik-Berechnung in Scala/Spark}
 \label{sec:system:sec2}
-Wie wurde das restliche Juliaprojekt in Spark/Scala umgeschrieben: \\
-Inputs: \\
--> Dreiecke \\
--> Charges \\
--> Potentiale \\
-\textbf{Wie stark soll ich auf den Code eingehen? Soll ich z.B. meine Dreiecksklasse beschreiben und erklären?} \\
-Interaktionsfunktionen: \\
--> Implementierung von Vfun und Kfun wie in NESSie \\
--> Zur Überprüfung der Ergebnisse: Matrix mit den Funktionen und echten Daten mal ones. Ergebnis mit NESSie verglichen (RMSE) \\
-\textbf{Muss ich erklären was der RMSE ist und wie man ihn bestimmt?} \\
--> asin-Problem. scala.asin ist ~15x langsamer als Julia. Starker Laufzeitverlust. FastMath.asin nur ~5x langsamer. RMSE(scala.asin, FastMath.asin) akzeptabel \\
--> Verwendung des Kollokationsverfahrens \\
--> Funktionen basieren vollständig auf Scala, also ohne Spark \\
-Potentiale: \\
-Implementierung von $\phi_{\text{mol}}$, $\nabla \phi_{\text{mol}}$, $q_{\text{mol}}$ und $u_{\text{mol}}$ \\
--> Auch hier: Überprüfung der Ergebnisse durch RMSE \\
--> Auch hier: der Teil ohne Spark \\
-Gleichungssysteme: \\
--> Aufstellen des ersten Gleichungssystems \\
--> Dazu alles miteinander verbinden \\
-\textbf{IDENTITÄTSMATRIX noch richtig implementieren??} \\
--> Durch Solver u bestimmen lassen \\
--> Zweites LGS aufstellen \\
--> Durch Solver q bestimmen \\
-Postprocessing \\
--> Implementierung von $\phi_{\Omega}$ und $\phi_{\Sigma}$ (elektrostatische Potentiale) \\
+\noindent\textbf{Wie wurde das restliche Juliaprojekt in Spark/Scala umgeschrieben: \\
+Inputs:}
+\begin{itemize}
+    \item Dreiecke
+    \item Charges
+    \item Potentiale
+\end{itemize}
+
+\noindent\textbf{Interaktionsfunktionen}
+\begin{itemize}
+    \item Implementierung von Vfun und Kfun wie in NESSie 
+    \item Zur Überprüfung der Ergebnisse: Matrix mit den Funktionen und echten Daten mal ones. Ergebnis mit NESSie verglichen (RMSE)
+    \item \textbf{asin-Problem}. scala.asin ist ~15x langsamer als Julia. Starker Laufzeitverlust. FastMath.asin nur ~5x langsamer. RMSE(scala.asin, FastMath.asin) akzeptabel
+    \item Verwendung des Kollokationsverfahrens
+    \item Funktionen basieren vollständig auf Scala, also ohne Spark
+\end{itemize}
+
+\noindent\textbf{Potentiale}
+\begin{itemize}
+    \item Implementierung von $\phi_{\text{mol}}$, $\nabla \phi_{\text{mol}}$, $q_{\text{mol}}$ und $u_{\text{mol}}$
+    \item Auch hier: Überprüfung der Ergebnisse durch den RMSE
+    \item Auch hier: der Teil ohne Spark
+\end{itemize}
+
+\noindent\textbf{Gleichungssysteme}
+\begin{itemize}
+    \item Aufstellen des ersten Gleichungssystems
+    \item Dazu alles miteinander verbinden
+    \item Durch Solver u bestimmen lassen
+    \item Zweites LGS aufstellen
+    \item Durch Solver q bestimmen
+\end{itemize}
+
+\noindent\textbf{Postprocessing}
+\begin{itemize}
+    \item Implementierung von $\phi_{\Omega}$ und $\phi_{\Sigma}$ (elektrostatische Potentiale)
+\end{itemize}
+
+
+\colorbox{yellow}{Wie stark soll ich auf den Code eingehen? Soll ich z.B. meine Dreiecksklasse erklären?} \\
+\colorbox{yellow}{Muss ich erklären was der RMSE ist und wie man ihn bestimmt?} \\
+\colorbox{yellow}{\textbf{IDENTITÄTSMATRIX} noch richtig implementieren??} \\
 
 
 
 \section{Anbindung an den TFOC-Solver}
 \label{sec:system:sec3}
--> Der Solver verwendet eine eigene Klasse LinopMatrix \\
--> LinopMatrix hat die Operationen: apply und t.apply \\
--> LinopMatrix kann implizit funktionieren (es niemals eine explizite Matrix gefordert) \\
--> Neue Matrix mit meiner Matrix-Vektor-Mult in apply und t.apply \\
--> für t.apply (Transponierte Matrix-Vektor-Mult) werden die func inputs einfach vertauscht \\
-
+\begin{itemize}
+    \item Der Solver verwendet eine eigene Klasse LinopMatrix
+    \item LinopMatrix hat die Operationen: apply und t.apply
+    \item LinopMatrix kann implizit funktionieren (es ist niemals eine explizite Matrix gefordert)
+    \item Neue Matrix mit meiner Matrix-Vektor-Mult in apply und t.apply
+    \item für t.apply (Transponierte Matrix-Vektor-Mult) werden die func inputs einfach vertauscht
+\end{itemize}
 
 
 \section{Conclusion}

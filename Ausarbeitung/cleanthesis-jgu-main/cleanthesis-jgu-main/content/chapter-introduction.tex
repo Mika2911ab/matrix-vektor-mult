@@ -7,43 +7,47 @@
 
 \section{Motivation und Problemstellung}
 \label{sec:intro:motivation}
-Worum geht es überhaupt? \\
--> Matrix-Vektor-Mult mit Spark (und Scala) für implizite Matrizen \\
--> implizite Matrizen: Matrizen die zu groß sind zum expliziten Speichern. Nur die Funktion um die Werte zu bestimmen wird abgespeichert \\
--> Es existiert eine Refernzimplimentierung mit Julia und CUDA, ist das mit Spark besser?
+\noindent\textbf{Worum geht es überhaupt?}
+\begin{itemize}
+    \item Matrix-Vektor-Mult mit Spark (und Scala) für implizite Matrizen
+    \item implizite Matrizen: Matrizen die zu groß sind zum expliziten Speichern. Nur die Funktion um die Werte zu bestimmen wird abgespeichert
+    \item Es existiert eine Refernzimplimentierung mit Julia und CUDA, ist das mit Spark besser?
+\end{itemize}
 
-Auf was wird das ganze Angewendet? \\
--> " solvers for local protein electrostatics computations in structured solvents " (NESSie) \\
--> Die Systemmatrizen sind teilweise extrem groß ($60k \cdot 60k = 3,6Mrd$) \\
--> Dafür müssen Gleichungssysteme gelöst werden \\
--> Zum lösen der LGS braucht es Solver die wiederholt Matrix-Vektor-Mults durchführen \\
+\noindent\textbf{Auf was wird das Ganze angewendet?}
+\begin{itemize}
+    \item solvers for local protein electrostatics computations in structured solvents (NESSie)
+    \item Die Systemmatrizen sind teilweise extrem groß ($60k \cdot 60k = 3,6Mrd$)
+    \item Dafür müssen Gleichungssysteme gelöst werden
+    \item Zum lösen der LGS braucht es Solver die wiederholt Matrix-Vektor-Mults durchführen
+\end{itemize}
+
 
 \section{Results}
 \label{sec:intro:results}
-Hier schon die Results???\\
+\colorbox{yellow}{Hier schon Results???}
 \\
-Alles nur kurz: \\
-Spark ist langsamer als Julia, warum? \\
-Wo ist Spark besser, wo Julia? \\
-Wo kann das Spark programm noch optimiert werden? \\
-
+\noindent\textbf{Ergebnisse kurz Zusammenfassen}
+\begin{itemize}
+    \item Spark ist langsamer als Julia: Solver braucht deutlich mehr Iteration, asin, collect
+    \item Spark Ergebnisse aber nicht falsch (scheinbar)
+    \item Kann noch optimiert werden: Solver, asin
+\end{itemize}
 
 \subsection{Some References}
 \label{sec:intro:results:refs}
-Was soll hier rein?\\
-Hier NESSie erklären oder später in Related Work???
-
-
-
-% \cite{WEB:GNU:GPL:2010,WEB:Miede:2011}
+\colorbox{yellow}{Was soll hier rein?} \\
+\colorbox{yellow}{Hier NESSie erklären oder später in Related Work???}
 
 \subsubsection{Methodology}
-Was soll hier rein?
+\colorbox{yellow}{Was soll hier rein?}
 
 
 \section{Thesis Structure}
 \label{sec:intro:structure}
-Aufbau der Thesis \\
-Wo steht was \\
-Jedes Kapitel kurz zusammenfassen \\
-Eher gegen Ende machen
+\begin{itemize}
+    \item Aufbau der Thesis
+    \item Wo steht was
+    \item Jedes Kapitel kurz zusammenfassen
+    \item Eher gegen Ende machen
+\end{itemize}

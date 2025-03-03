@@ -2,18 +2,49 @@
 %
 \chapter{Conclusion}
 \label{sec:conclusion}
-%KP ob hier nochwas hinsoll
+
+\colorbox{yellow}{Results wirklich als Unterpunkt von Conclusion?}
 
 \section{Results}
 \label{sec:conclusion:sec1}
-Wie wurden die Ergebnisse erstellt \\
-Was sind die Ergebnisse? \\
-Was sagen die Ergebnisse aus?
+\colorbox{yellow}{Was genau soll ich als Ergebnis zeigen? Brauche ich mehr Ergebnisse?} \\
+\colorbox{yellow}{Mehr Ergebnisse im PostProcessing teil?} \\
+\colorbox{yellow}{Problem: Um für mehere Systeme Ergebnisse zu zeigen, muss ich mehere q's berechnen. ~5Std} \\
+
+
+\noindent\textbf{TFOCS-Ergebnisse}
+\begin{itemize}
+    \item Tabelle für das 2lzx-5k System
+    \item Einige Iterationen: 60 für u
+    \item Einfluss von $\lambda$ auf die Laufzeit und das Ergebnis
+    \item schlechte Laufzeit durch wiederholtes collecten im Solver
+    \item Speedup-Tabelle von TFOCS
+\end{itemize}
+
+\noindent\textbf{PostProcessing-Ergebnisse}
+\begin{itemize}
+    \item $\phi_{\Sigma}$ (scheint) sinnvoll zu sein.
+    \item Würde geprüft durch eine Ebene an Beobachtungspunkten parallel zu xz-Achse ausserhalb des Proteins
+    \item Abbildungen dazu
+\end{itemize}
+
 
 \section{Vergleich mit Julia/NESSie}
 \label{sec:conclusion:sec2}
-Vergleich meiner Ergebnisse mit Julia
+\begin{itemize}
+    \item TFOCS benötigt deutlich mehr Iterationen als NESSie's GRMES. u: 60 vs 12. q: 1000+ vs 47 
+    \item Die Ergebnisse welche die beiden Solver liefern ist stark unterschiedlich. RMSE: ~0.07 (Wobei die TFOCS-Ergebnisse nicht unbedingt falsch sind)
+    \item Beide Solver liefern aber gute Ergebnisse
+\end{itemize}
+
 
 \section{Future Work}
 \label{sec:conclusion:future}
-Wie könnte es weitergehen?
+\noindent\textbf{Wie könnte es weitergehen?}
+\begin{itemize}
+    \item Neunen Solver für Spark implementieren der weniger Iterationen braucht. GRMES?
+    \item Solver der weniger collect-Aufrufe benötigt (wenn möglich)
+    \item Arcsin optimieren: Viele Asin Aufrufe nötig, Asin ist selbst mit FastMath deutlich langsamer als in Julia
+    \item Wie verhält sich das Programm auf einer höheren Anzahl von Partitionen?
+\end{itemize}
+

@@ -2,49 +2,104 @@
 %
 \chapter{Concepts}
 \label{sec:concepts}
-Hier werden die Grundlagen erklärt...
+Hier werden die Grundlagen erklärt \\
+\colorbox{yellow}{System und Concepts tauschen?}
 
 \section{Apache Spark}
 \label{sec:concepts:sec1}
-Was ist Apache Spark? \\
--> Framework für verteile Datenverarbeitung \\
--> Nutzung von RDDs, DataSets oder Dataframes (Hier nur RDDs und Datasets) \\
-Wie funktioniert Apache Spark? \\
--> Lazy-Evaluation \\
--> Berechnungen passieren parallel auf den Workern \\
--> Broadcastvariablen \\
-Warum macht es hier überhaupt Sinn Spark zu verwenden? \\
--> Die Matrix-Vektor-Multiplikation kann verteilt werden \\
--> Spark kann gut mit großen Datenmengen arbeiten \\
-Vor- und Nachteile von Spark \\
-Also: Also was ich zu Spark schreiben will \\
+
+\noindent\textbf{Was ist Apache Spark?}
+\begin{itemize}
+    \item Framework für verteile Datenverarbeitung
+    \item Nutzung von RDDs, DataSets oder Dataframes (Hier nur RDDs und Datasets)
+\end{itemize}
+
+\noindent\textbf{Wie funktioniert Apache Spark?}
+\begin{itemize}
+    \item Lazy-Evaluation
+    \item Berechnungen passieren parallel auf den Workern
+    \item Broadcastvariablen 
+\end{itemize}
+
+\noindent\textbf{Warum macht es hier überhaupt Sinn Spark zu verwenden?}
+\begin{itemize}
+    \item Die Matrix-Vektor-Multiplikation kann verteilt werden
+    \item Spark kann gut mit großen Datenmengen arbeiten 
+\end{itemize}
+Kurz: Alles was ich zu Spark schreiben will
+
+
 
 \section{implizite Matrizen}
 \label{sec:concepts:sec2}
--> Alle Informationen vorhanden, ohne explizite Speicherung der Matrix \\
--> Werte an der Stelle (i,j) Werden durch das aufrufen der Funktion func(i,j) bestimmt \\
--> Theoretisch lassen sich alle Matrizen als implizite Matrix speichern, aber nicht sinnvoll, wenn die func n*m Fallunterscheidungen hat \\
--> Vorteil: (Deutlich) Geringerer Speicherverbrauch, vorallem bei sehr großen Matrizen \\
--> Nachteil: Werte müssen beim abrufen immer berechnet werden, da sie nicht expilizit vorliegen. Berechnungen können dadurch länger dauern \\
+\begin{itemize}
+    \item Alle Informationen vorhanden, ohne explizite Speicherung der Matrix
+    \item Werte an der Stelle (i,j) Werden durch das aufrufen der Funktion func(i,j) bestimmt
+    \item Theoretisch lassen sich alle Matrizen als implizite Matrix speichern, aber nicht sinnvoll, wenn die func n*m Fallunterscheidungen hat
+    \item Vorteil: (Deutlich) Geringerer Speicherverbrauch, vorallem bei sehr großen Matrizen
+    \item Nachteil: Werte müssen beim abrufen immer berechnet werden, da sie nicht expilizit vorliegen. Berechnungen können dadurch länger dauern
+\end{itemize}
 
 
-
-\section{Protein electrostatics computations}
+\section{Lokale Berechnung der Protein-Elektrostatik}
 \label{sec:concepts:sec3}
-Worum geht es in den Projekt? \\
-Was wird dort berechnet? \\
-Warum ist das wichtig \\
-Warum ist es sinnvoll das zu nutzen um zu testen wie gut die Matrix-Vektor-Mult ist? \\
+\noindent\textbf{Worum geht es in den Projekt?}
+\begin{itemize}
+    \item Berechnung der lokalen Protein-Elektrostatik mit der Boundary Element Method (BEM)
+\end{itemize}
+
+\noindent\textbf{Was genau wird dort berechnet?}
+\begin{itemize}
+    \item elektrostatisches Potential $\phi_{\Omega}$ innerhalb des Proteins
+    \item elektrostatisches Potential $\phi_{\Sigma}$ im Lösungsmittel
+\end{itemize}
+
+\noindent\textbf{Warum ist das wichtig?}
+\begin{itemize}
+    \item Nützlich zum Beispiel bei der Medikamentenentwicklung
+    \item schnellere Berechungen durch effizientere Implementierung
+\end{itemize}
+
+\noindent\textbf{Warum ist es sinnvoll das zu nutzen um zu testen wie gut die Matrix-Vektor-Mult ist?}
+\begin{itemize}
+    \item BEM nutzt sehr große, dicht besetzte Matrizen
+    \item Lösung von Gleichungssystemem nötig. Dafür Solver die wiederholt Matrix-Vektor-Mults durchführen. In NESSie: GRMES. Hier: TFOCS
+    \item Direkter Vergleich mit NESSie möglich
+\end{itemize}
+
 
 
 \section{Kollokationsverfahren}
 \label{sec:concepts:sec4}
+\begin{itemize}
+    \item Verfahren um die Gleichung ... numerisch zu lösen
+    \item Unterscheidung von 4 Fällen, je nach Position
+    \item Alle Fälle werden auf Fall 1 reduziert, durch Transformationen
+\end{itemize}
+
+
 
 \section{TFOC-Solver}
 \label{sec:concepts:sec5}
-Warum wurde dieser Solver verwendet? (Gibt keinen anderen) \\
-Warum funktioniert dieser Solver? \\
-Was macht dieser Solver bzw. wie kommt er auf das Ergebnis \\
+
+\noindent\textbf{Warum wurde dieser Solver verwendet?}
+\begin{itemize}
+    \item Es gibt (scheinbar) keinen anderen Spark-Solver der für implizite Matrizen funktionieren kann
+\end{itemize}
+
+\noindent\textbf{Warum funktioniert dieser Solver?}
+\begin{itemize}
+    \item TFOCS erlaubt es die Matrix-Klasse mit einer neuen Klasse zu überschreiben, wodurch sich die Multiplikation selbst definieren lässt
+    \item Es sind jededlich die Funktionen der Matrix-Vektor-Mult nötig. Die explizite Matrix wird niemals gebraucht
+\end{itemize}
+
+\noindent\textbf{Was macht dieser Solver bzw. wie kommt er auf das Ergebnis}
+\begin{itemize}
+    \item Er approximiert das Ergebnis indem er ein Optimierungsproblem löst
+    \item Iterative Methode
+    \item $\lambda$ : Faktor der beeinflusst, wie stark die größe des Ergebnises negativ einfliesen soll. Ein großes lambda ist in diesem Fall nicht sinnvoll
+\end{itemize}
+
 
 \section{Conclusion}
 \label{sec:concepts:conclusion}

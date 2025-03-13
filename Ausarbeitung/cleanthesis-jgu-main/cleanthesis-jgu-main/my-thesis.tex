@@ -26,8 +26,25 @@
 
 \usepackage{amsmath}
 \usepackage{xcolor}
+\usepackage{biblatex} 
+\usepackage{hyperref}
+\usepackage{amsthm}
+\usepackage{amsmath}
+\usepackage{amssymb}
 
+\newtheoremstyle{mystyle}%
+  {10pt} % Oberer Abstand
+  {10pt} % Unterer Abstand
+  {} % Stil des Textes
+  {} % Einzug
+  {\bfseries} % Stil der Überschrift
+  {} % Trennzeichen entfernen
+  {0pt} % Abstand zwischen Titel und Text
+  {\thmname{#1} \thmnumber{#2}. \thmnote{\textbf{ #3}}\par} % Formatierung der Überschrift
 
+\theoremstyle{mystyle}
+
+\newtheorem{definition}{Definition}
 
 
 % **************************************************

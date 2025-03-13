@@ -1,21 +1,317 @@
 % !TEX root = ../my-thesis.tex
 
-\chapter{Related Work}
+\chapter{Theoretische Grundlagen}
 \label{sec:related}
 
-\colorbox{yellow}{Was soll hier rein?} \\
-\colorbox{yellow}{Weitere Arbeiten raussuchen?}
 
-\section{Related Work: NESSie und CuNESSie}
+\section{Apache Spark}
 \label{sec:related:sec1}
-Was macht NESSie? \\
-Warum macht es sinn das mit Spark zu vergleichen? \\
+
+%%Alles hier nochmal überarbeiten
+
+Im Rahmen dieser Arbeit wird Apache Spark verwendet, um die verteilte Berechnung der Matrix-Vektor-Multiplikationen durchführen zu können.
+Apache Spark ist ein Open-Source-Framework welches vorallem zur Verarbeitung von großen Daten entwickelt wurde.
+Dazu werden die Daten als \textit{Resiliend Distributed Datasets} (RDD) dargestellt. Ein RDD ist eine verteilte, unveränderliche (\textit{immutable}) 
+Datenstruktur, die aus Partition besteht, welche auf mehrere Knoten eines Clusters verteilt und parallel verarbeitet werden können. \cite{1}
+
+In Spark sind für RDDs zwei Arten von Operationen definiert: \textit{Transformationen} und \textit{Aktionen}.
+Transformationen sind \textit{lazy Operationen} durch welche ein neues RDD definiert wird, welches allerdings nicht sofort berechnet wird.
+Es gibt zwei Kategorien von Transformationen:
+\begin{itemize}
+    \item \textbf{Schmale Transformationen} (eng.: \textit{narrow Transformations}): Bei einer schmalen Transformation wird jede Partition eines
+    RDDs direkt in genau eine Partition des neuen RDDs umgewandelt, ohne dass Daten zwischen verschiedenen Knoten ausgetauscht werden müssen.
+    Das urspüngliche Eltern-RDD bleibt dabei unverändert, während das neue Kind-RDD das Ergebnis der Transformation ist.  
+    Da schmale Transformationen unabhängig voneinander auf den Partitionen durchgeführt werden, ist diese Art von Transformation sehr effizient.
+    (Beispiele: \textit{map, flatMap, filter})
+    \item \textbf{Breite Transformationen} (eng.: Wide Transformations): Bei einer breiten Transformation hingegen können mehrere Partitionen
+    des neuen Kind-RDDs von einer einzelnen Partition des Eltern-RDDs abhängen. Dadurch findet ein Datenaustausch über mehrere Knoten statt, 
+    der nötig ist, um die Berechnung durchführen zu können. Die meisten breiten Transformationen erfordern eine Neupartitionierung (Shuffling)
+    der Daten im Cluster. Aufgrund dieses Datentransfers sind breite Transformationen im Vergleich zu schmalen Transformationen rechenintensiver 
+    und sollten daher wenn möglich vermieden werden. (Beispiele: \textit{groupByKey, distinct, join})
+\end{itemize}
+
+Erst wenn eine Aktion aufgerufen wird erfolgen die zuvor definierten Transformationen (Lazy Evaluation). Aktionen lösen also
+die Berechnung der Transformationen aus und geben entweder das Ergebnis an den Treiber zurück oder
+speichern die Daten in einem verteilten Dateisystem. (Beispiele: \textit{count, collect, saveAsTextFile}) \cite{1}
 
 
-\section{Related Work: TFOCS}
+Eine Spark-Anwendung besteht aus fünf zentralen Bestandteilen: \cite{1}
+\begin{enumerate}
+    \item \textbf{Driver-Program:} Koordiniert die Verteilung der Aufgaben auf die Worker-Knoten.
+    \item \textbf{Cluster-Manager:} Zuständig für die Verwaltung und Verteilung von Ressourcen innerhalb eines Clusters.
+    \item \textbf{Worker:} Die Knoten welche die Berechnung durchführen und Ressourcen (CPU, Speicher) bereitstellen.
+    \item \textbf{Executors:} JVM (Java Virtual Machine) Prozesse auf den Workern, die die eigentlichen Berechnungen durchführen
+    \item \textbf{Tasks:} Ein Berechnungsschritt, der an einen Executer gesendet wird
+\end{enumerate} 
+%Bisherhier alles Quelle s41060-016-0027-9. Am besten mehr raussuchen!
+
+Sobald eine Aktion aufgerufen wird erstellt Spark einen gerichteten azyklischen Graphen (DAG), welcher die Operationen organisiert.
+Die Berechnungen werden in mehrere Stages unterteilt, welche die Knoten des DAGs sind und eine Gruppe von Tasks enthalten. 
+Der DAG wird automatisch erstellt wobei die Stages/Knoten abhängig davon erstellt werden, welche Operationen parallel oder sequenziell ausgeführt werden können.
+Durch diese Struktur kann Spark die Berechnung automatisch optimieren, indem der Ablauf analysiert und in eine effiziente Reihenfolge gebracht wird.
+Dies führt zu einer besseren Nutzung der Ressourcen und einer höheren Verarbeitungsgeschwindigkeit. \cite{2}
+%Quellen: s41060-016-0027-9, Learning SparkLightning-Fast Data Analytics
+
+Um den wiederholten Transfer von Daten zu vermeiden, wurden in diesem Projekt häufig Broadcast-Variablen verwendet. 
+Broadcast-Variablen sind unveränderliche Variablen die auf allen Executors verteilt werden. Die Nutzung dieser Varaiblen ist sinnvoll, 
+wenn dieselben Daten mehrmals eingelesen werden müssen, da dadurch vermieden wird, das die Daten wiederholt transportiert werden müssen. \cite{2}
+%Quellen: s41060-016-0027-9, (Learning SparkLightning-Fast Data Analytics)
+
+
+
+RDDs sind zwar flexibel, allerdings sind sie im Vergleich zu \textit{DataFrames} ein weniger effizientes Berechnungsmodell.
+Ein DataFrame stellt die Daten in Grunde als Tabelle einer relationalen Datenbank dar. Diese Tabellen werden ebenfalls verteilt gespeichert, im Gegensatz
+zu RDDs allerdings mit benannten Spalten, wodurch die Daten besser strukturiert sind. Durch diese zusätzlichen Informationen können die Berechnungen noch besser 
+Optimiert werden \cite{1}. 
+%Quelle: s41060-016-0027-9 \cite{ref1}
+Da in diesem Projekt zu keinen Zeitpunkt tabellenähnliche Objekte verteilt gespeichert werden müssen, werden \textit{Datasets} statt Dataframes verwendet.
+Datasets kombinieren die Typensicherheit von RDDs mit der optimierten Speicherstruktur von Dataframes. Somit sind Datasets eine stark typisierte, unveränderliche
+Sammlung von Objekten \cite{1}. 
+%Quelle: s41060-016-0027-9
+Da sich dieses Projekt auf eine effiziente Matrix-Vektor-Multiplikationen von impliziten Matrizen konzentriert bieten Datasets mehr Vorteile gegenüber
+DataFrames. Die Typensicherheit durch Datasets vermeidet den Overhead von dynamischen Typenüberprüfungen, wodurch eine bessere Laufzeit zu erwarten ist.
+
+
+\section{implizite Matrizen}
 \label{sec:related:sec2}
+Um eine Matrix der Größe $n \cdot m$ abzuspeichern, müssen bei einer expliziten Darstellung auch $n \cdot m$ Werte abgespeichert werden, wodurch wir einen
+Speicherverbrauch von $O(n \cdot m)$ haben.
+Dadurch kann es für es sehr große Matrizen schwer sein diese explizit abzuspeichern. Für eine große Matrix kann es sinnvoll sein diese als 
+\textit{Interaktionsmatrix} zu speichern:
 
-\section{Conclusion}
-\label{sec:related:conclusion}
+\begin{definition}[Interaktionsmatrix\\]
+    Sei $r = (r_1,r_2,...,r_m)$ eine Sequenz von Objekten vom Typ $R$ und $c = (c_1,c_2,...,c_n)$ eine Sequenz von Objekten vom Typ $C$. \\
+    Sei eine Funktion $f:R \times C \rightarrow \mathbb{R}$ gegeben, dann wird das Triplet $\mathcal{M} := (r,c,f)$ eine Interaktionsmatrix-Repräsentation
+    der Matrix $M \in \mathbb{R}^{m \times n}$ genannt, falls $(M)_{ij} = f(r_i, c_j)$ für alle $i=1,2,...,m$ und $j=1,2,...,n$ gilt.
+    $\mathcal{M}$ wird auch Interaktionsmatrix von $M$ genannt, wobei $r$ die Zeilen-Elemente und $c$ die Spalten-Elemente von $\mathcal{M}$ sind. \cite{3}
+\end{definition}
+
+Theoretisch lässt sich jede Matrix $M$ als Interaktionsmatrix $\mathcal{M}$ darstellen. Ob diese Form der Darstellung sinnvoll ist hängt davon ab, 
+ob ein sinnvolles $f$ für $\mathcal{M}$ existiert. Ein $f$ ist dann sinnvoll, falls sich durch dessen Nutzung die Speicherkosten reduzieren lassen.
+Jede Matrix $M \in \mathbb{R}^{m \times n}$ lässt sich wie folgt als Interaktionsmatrix $\mathcal{M}=(r,c,f)$ darstellen: \cite{3}
+
+Wähle $r=(1,2,...,m)$, $c=(1,2,...,n)$ und
+\[
+f(i,j) = M_{ij} =
+\begin{cases}
+    M_{11} & i = 1, j = 1 \\
+    \vdots & \\
+    M_{mn} & i = m, j = n.
+\end{cases}
+\]
+
+Durch diese Funktion werden allerdings wieder alle Werte explizit dargestellt, nur in einer anderen Form, wodurch die Speicherkosten nicht reduziert werden (wieder $O(n \cdot m)$).
+Sollte für eine Matrix $M$ allerdings ein sinnvolles $f$ für $\mathcal{M}=(r,c,f)$ mit sublinearen Speicherkosten existieren, so lassen sich die Speicherkosten auf
+$O(n+m)$ reduzieren, indem man die Matrix $M$ als Interaktionsmatrix $\mathcal{M}$ darstellt. Die Speicherkosten von $O(n+m)$ entstehen dadurch, dass die Zeilen-Elemente $r$
+der Größe $m$, sowie die Spalten-Elemente $c$ der Größe $n$ abgespeichert werden müssen.
+Für eine quatratische Matrix $M \in \mathbb{R}^{n \times n}$ mit $r=c$ lassen sich die Speicherkosten sogar auf $O(n)$ reduzieren.
+
+Diese Darstellung der Matrix bietet somit den Vorteil von geringeren Speicherkosten, gerade bei großen Matrizen mit sinnvollen $f$. Ein Nachteil
+ist allerdings, dass alle Werte beim abrufen erstmal mit $f$ berechnet werden müssen, was je nach effizients von $f$ zu einer Erhöhung der Laufzeit 
+führen kann.
+%Quelle für den gesamten Abschnitt ist die Doktorarbeit
 
 
+\section{Lokale Berechnung der Protein-Elektrostatik}
+\label{sec:related:sec3}
+Die Berechnung der Protein-Elektrostatik spielt in der Bioinformatik eine große Rolle, beispielsweise in der Entwicklung neuer Medikamente.
+Da für diese Berechnungen große implizit darstellbare Matrizen aufgestellt und für diese wiederholt Matrix-Vektor-Multiplikationen 
+durchgeführt werden, eignet sich das als Anwendungsfall um die Matrix-Vektor-Multiplikation impliziter Matrizen darauf anzuwenden. \\
+Die hier dargestellten Methoden zur lokalen und nicht-lokalen Berechnung der Protein-Elektrostatik basieren auf der Dissertation 
+\textit{\glqq Space-efficient and exact system representations for the nonlocal protein electrostatics problem\grqq} von Dr. Thomas Kemmer. (siehe hier: \cite{3})
+
+Ziel ist es, das elektrostatische Potential innerhalb eines Proteins in einem Lösungsmittel, sowie das elektrostatische Potential im Lösungsmittel zu bestimmen.
+Dafür wird die \textit{Randelementmethode} (eng.: Boundary Element Method) (BEM) verwendet.
+
+Üblicherweise benötigt es eine Darstellung des gesamten Systembereiches im dreidimensonalen Raum um dann beispielsweise die Finite-Elemente-Methode 
+(FEM) zu nutzen. Dafür muss aber ein feines 3D-Gitter für das gesamte Lösungsmittel erstellt werden, was extrem Speicheraufwendig ist. %S.16
+Die BEM formuliert das Problem allerdings als Randintegralgleichung auf der molekulare Grenze zwischen dem Protein und dem Lösungsmittel, 
+wodurch nur ein zweidimensionales Netz der Proteinoberfläche benötigt wird. Diese Grenze bzw. Grenzfläche wird mit $\Gamma$ bezeichnet. %S.1, 16
+
+%Die zentralen Randintegralgleichungen haben die folgende Form [\cite{3} Eq.(3.3),(3.4)]:
+%\begin{equation}
+%    \begin{aligned}
+%    &\left( 1 + \frac{\varepsilon_\Omega}{\varepsilon_\Sigma} \right) \sigma(\xi) \left[\gamma_0^{\text{int}} \varphi^*\right](\xi) 
+%    + \left( \frac{\varepsilon_\Omega}{\varepsilon_\Sigma} - 1 \right) \left[K \left(\gamma_0^{\text{int}} \varphi^*\right)\right](\xi) \\
+%    &= \left[K \left(\gamma_0^{\text{int}} \varphi_{\text{mol}}\right)\right](\xi) 
+%    - \sigma(\xi) \left[\gamma_0^{\text{int}} \varphi_{\text{mol}}\right](\xi) 
+%    - \frac{\varepsilon_\Omega}{\varepsilon_\Sigma} \left[V \left(\gamma_1^{\text{int}} \varphi_{\text{mol}}\right)\right](\xi),
+%    \end{aligned}
+%\end{equation}
+%\begin{equation}
+%    \begin{aligned}
+%    \left[ V \left(\gamma_1^{\text{int}} \varphi^*\right) \right](\xi) 
+%    &= \sigma(\xi) \left[\gamma_0^{\text{int}} \varphi^*\right](\xi) 
+%    + \left[ K \left(\gamma_0^{\text{int}} \varphi^*\right) \right](\xi).
+%    \end{aligned}
+%\end{equation}
+\fcolorbox{yellow}{yellow}{%
+\parbox{\textwidth}{%
+Die expliziten Formeln der Randintegralgleichungen sind für diese Arbeit nicht weiter von Bedeutung. Relevant sind die linearen Gleichungssysteme, die durch
+die Diskretisierung der Randintegralgleichungen entstehen. %(für Genauers siehe \cite{3} S. 23-27).\\
+Des weiteren wird hier nicht genauer auf die Bedeutung der einzelnen Variablen und Gleichungen eingegangen - für Genauers siehe \cite{3}.
+}} %Geht der Satz so klar? "Darf" ich das so in meine Thesis schreiben? %HIER MUSS NE ANDERE QUELLE HIN!!!
+
+
+Zur Berechnung der Protein-Elektrostatik wird zwischen dem \textit{lokalen Cavity-Modell} und dem \textit{nicht-lokalen Cavity-Modell} unterschieden.
+Die beide Modelle unterscheiden sich hauptsächlich in der Definition der Dielektrizitätskonstante \( \varepsilon_\Sigma \) für das Lösungsmittel.
+Beim lokalen Modell ist diese nämlich konstant, beim nicht-lokalen Modell hingegen nicht, da dort die Wechselwirkungen der Lösungsmittelmoleküle berücksichtigt werden. %S.23, S.14
+Dabei ist das lokale Modell zwar leichter zu lösen, allerdings biologisch weniger genau. %S.15-16
+Die folgenden Gleichung beschreiben die resultierenden linearen Gleichungssysteme für das \textit{lokale Cavity-Modell}:
+\begin{equation}
+    \left\{ \frac{1}{2} \left( 1 + \frac{\varepsilon_\Omega}{\varepsilon_\Sigma} \right) I 
+    + \left( \frac{\varepsilon_\Omega}{\varepsilon_\Sigma} - 1 \right) K \right\} \hat{u} 
+    = K \hat{u}_{\text{mol}} - \frac{1}{2} \hat{u}_{\text{mol}} - \frac{\varepsilon_\Omega}{\varepsilon_\Sigma} V \hat{q}_{\text{mol}},
+\end{equation}
+\begin{equation}
+    V \hat{q} = \frac{1}{2} \hat{u} + K \hat{u}.
+\end{equation}
+
+Dabei sind \( \varepsilon_\Omega \) und \( \varepsilon_\Sigma \) Parameter für die \textit{Dielektrizitätskonstanten}. 
+%Eine Dielektrizitätskonstante gibt an, wie stark eine Substanz, elektrische Felder beeinflussen und Ladungen abschirmen kann.
+%Weglassen oder gute Quelle finden.
+
+\textbf{\(\varepsilon_\Omega\)} ist die Dielektrizitätskonstante des Proteins und konstant. \\ %S.13
+\textbf{\( \varepsilon_\Sigma \)} ist die Dielektrizitätskonstante des Lösungsmittels, die im lokalen Modell als ortsunabhängige Konstante behandelt wird. %S.23
+
+$V$ und $K$ werden \textit{Potential-Matrizen} genannt, und sind $n \times n $ Matrizen die wie folgt definiert sind: 
+\begin{equation}
+    (V)_{ij} := \frac{1}{4\pi} \int_{\tau_j} \frac{1}{|r - \xi_i|} \, d\Gamma_r,
+\end{equation}
+\begin{equation}
+    (K)_{ij} := -\frac{1}{4\pi} \int_{\tau_j} \frac{(r - \xi_i) \cdot \hat{n}_j}{|r - \xi_i|^3} \, d\Gamma_r.
+\end{equation}
+Die Matrixelemente $V$ und $K$ sind Dreieckspaare $(\tau_i , \tau_j)$, wobei $\xi_i$ der Schwerpunkt des Dreiecks $\tau_i$ ist. $\hat{n}_i$ ist der nach
+außen zeigende normierte Normalenvektor von $\tau_i$. %S.25 \\
+Um diese Matrizen explizit zu speichern benötigen es einen quadratischen Speicherbedarf von $O(n^2)$. 
+Allerdings lassen sich alle Matrixelemente unabhängig voneinander berechnen, da für die Berechnung nur die Dreieckspaare nötig sind. Daraus folgt nun, dass sich
+$V$ und $K$ als Interaktionsmatrizen $\mathcal{V}$ und $\mathcal{K}$ mit den Gleichung (2.3) und (2.4) als Interaktionsfunktionen darstellen lassen. Da die Zeilen-
+und Spaltenelemente aus den $n$ Dreiecken bestehen und identisch sind, ergibt sich ein Speicherbedarf von $O(n)$. Als Nachteil ergibt sich, dass die Werte beim 
+jedem Aufruf zuerst mithilfe der Funktion berechnet werden müssen. %S.55
+Mithilfe des Kollokationsverfahren, welches im nächsten Abschnitt erläutert wird, können diese Integrale gelöst werden.
+
+
+$\hat{u}_{\text{mol}}$ und $\hat{q}_{\text{mol}}$ sind Vektoren der Größe $n$ mit den Elementen:
+\begin{equation}
+    (\hat{u}_{\text{mol}})_j := \frac{e_c}{4\pi\varepsilon_0\varepsilon_{\Omega}} 
+    \sum_{i=1}^{N} \frac{\zeta_i}{|\xi_j - r_i|},
+\end{equation}
+\begin{equation}
+    (\hat{q}_{\text{mol}})_j := -\frac{e_c}{4\pi\varepsilon_0\varepsilon_{\Omega}} 
+    \sum_{i=1}^{N} \zeta_i \frac{(\xi_j - r_i) \cdot \hat{n}_j}{|\xi_j - r_i|^3},
+\end{equation}
+
+Dabei ist $\zeta_i$ die dimensionslose Ladung der $i$-ten Punktladung und $r_i$ deren Position. %S.11
+Diese Werte sind, ebenso wie \(\varepsilon_\Omega\), \( \varepsilon_\Sigma \) und die Dreiecke, Eingaben der Berechnung. 
+
+Das Ziel ist nun zuerst das Gleichungssystem (2.1) zu lösen. Das System hat die Form $Ax=b$, wobei $\hat{u}$ die Unbekannte ist, nach der aufgelöst wird.
+$A$ ist eine Matrix der Größe $n \times n$ und wird implizit abgespeichert. Die Zeilen- und Spaltenelemente der Interaktionsmatrix $\mathcal{A}$ sind hier wieder
+die $n$ Dreiecke. Die Interaktionsfunktion für die Matrixelemente von $\mathcal{A}$ ergibt sich aus dem Gleichungssystem (2.1) und ist wie folgt definiert:
+\begin{equation}
+    (A)_{ij} 
+    = \left\{ \frac{1}{2} \left( 1 + \frac{\varepsilon_\Omega}{\varepsilon_\Sigma} \right) \mathcal{I} 
+    + \left( \frac{\varepsilon_\Omega}{\varepsilon_\Sigma} - 1 \right) \mathcal{K} \right\},
+\end{equation}
+mit
+\begin{equation}
+    \mathcal{I} = (I)_{ij}  =
+    \begin{cases}
+        1, & \text{wenn } i = j, \\
+        0, & \text{sonst.}
+    \end{cases}
+\end{equation}
+Somit kann jedes Element von $A$ über die Interaktionsfunktion (2.7) unabhängig von den anderen Elementen berechnet werden,
+wobei $\mathcal{I}$ die Identitätsmatrix repräsentiert und $\mathcal{K}$ der Gleichung (2.4) entspricht.
+
+Die Lösung des ersten Gleichungssystems $\hat{u}$ wird nun in den $b$ des zweiten Gleichungssystems (2.2) verwendet. Das zweite System hat ebenfalls die Struktur
+$Ax=b$, wobei in diesem Fall $\hat{q}$ die Unbekannte ist nach der aufgelöst wird. $A$ wird wie zuvor implizit gespeichert, die Interaktionsfunktion für die Matrixelemente von
+$\mathcal{A}$ des zweiten Systems ergibt sich aus (2.2) wie folgt: 
+\begin{equation}
+    (A)_{ij} 
+    = \mathcal{V},
+\end{equation}
+wobei $\mathcal{V}$ der Gleichung (2.3) entspricht.
+
+Beide Gleichungssysteme werden mithilfe eines \textit{Solvers} gelöst. Da die Matrizen für A nur implizit abgespeichert werden, muss der Solver zwei Eigenschaften erfüllen:
+(1): Die Matrizen dürfen zu keinen Zeitpunkt explizit abgespeichert werden. 
+(2): Der Solver muss die Systeme lösen, indem ausschließlich Matrix-Vektor-Multiplikationen verwendet werden.
+Solver die Bedingungen erfüllen, werden auch \textit{matrixfreie Solver} genannt. %S.26
+
+Nach der Lösung der Gleichungssysteme (2.1) und (2.2) werden die berechneten Vektoren $\hat{u}$ und $\hat{q}$ im \textit{Postprocessing} verwendet,
+um die gewünschten Werte zu berechnen. Ergebnisse des Postprocessing sind das elektostatische Potential $\phi_\Sigma$ innerhalb des Proteins, sowie das elektrostatische
+Potential $\phi_\Omega$ im Lösungsmittel. Der genaue Ablauf des Postprocessing ist für diese Arbeit nicht relevant.
+
+%ToDo: Kontrolllesen! Quellen! (gerade die Hauptquelle!) manche Mathematischen Symbole dick?!
+
+\section{Kollokationsverfahren}
+\label{sec:related:sec4}
+%\begin{itemize}
+%    \item Soll ich das gesamte Verfahren erläutert, oder in einem anderen Abschnitt darauf verweisen?
+%    \item Das Verfahren zeigt ja, wie V numerisch gelöst wird, wie wird aber K numerisch gelöst?
+%\end{itemize}
+
+In diesem Abschnitt wird gezeigt wie die Integrale der Interaktionsfunktionen für $V$ und $K$ effizient gelöst werden können. Dafür wird das \textit{Kollokationsverfahren},
+beschrieben in \cite{4} 6.4., verwendet.
+Da die direkte Berechnung der Integrale kompliziert ist, wird eine Fallunterscheidung von vier Fällen durchgeführt.
+
+\textbf{Fall 1:} $\xi_i$ fällt mit einem Eckpunkt $A$ des Dreiecks $\tau_j$ zusammen:\\
+In diesem Fall lassen sich die Elemente von $V$ wie folgt berechnen ([4] Gleichung 32): 
+\begin{equation}
+    (V)_{ij} = \frac{h}{8\pi} \ln \left( \frac{1 + \sin \varphi}{1 - \sin \varphi} \right) \Bigg|_{\varphi_1}^{\varphi_2}
+\end{equation}
+Dabei ist $h$ die Länge der Linie $l$, die von $A$ ($A = \xi_i$) senkrecht zur gegenüberliegenden Kante von $\tau_j$ verläuft. $\varphi_1$ und $\varphi_2$ sind die Winkel zwischen $l$ und 
+den beiden Kanten von $\tau_j$.
+%ABBILDUNG WÄRE SUPPPPER---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+\textbf{Fall 2:} $\xi_i$ liegt auf einer Geraden, die senkrecht zur Ebene die durch $\tau_j$ gebildet wird verläuft und durch einen Eckpunkt $A$ von $\tau_j$ geht:\\ 
+Im zweiten Fall lassen sich die Elemente von $V$ wie folgt berechnen ([4] Gleichung 33): 
+\begin{equation}
+    (V)_{ij} = \frac{h}{8\pi} \ln \left( 
+    \frac{\sqrt{1 - \chi^2 \sin^2 \varphi} + \sqrt{1 - \chi^2} \sin \varphi}
+         {\sqrt{1 - \chi^2 \sin^2 \varphi} - \sqrt{1 - \chi^2} \sin \varphi} 
+    \right) \Bigg|_{\varphi_1}^{\varphi_2} 
+    + \frac{d}{4\pi} \left( \arcsin (\chi \sin \varphi) - \varphi \right) \Bigg|_{\varphi_1}^{\varphi_2}.
+\end{equation}
+$h$, $\varphi_1$ und $\varphi_2$ sind wie in Fall 1 definiert. $d$ ergibt sich aus der Distanz von $\xi_i$ und $A$. Außerdem gilt $\chi^2 = d^2/(d^2+h^2)$.
+
+\textbf{Fall 3:} $\xi_i$ liegt in der Ebene die durch das Dreieck $\tau_j$ gebildet wird:\\
+In diesem Fall lassen sich die Elemente von $V$ wie folgt berechnen ([4] Gleichung 34): 
+\begin{equation}
+    (V)_{ij} = 
+    \int_{\triangle \xi_iBC} + \int_{\triangle \xi_iAB} - \int_{\triangle \xi_iAC}.
+\end{equation}
+Hierbei bezeichnet $\triangle \xi_iAB$ das Dreieck, welches durch die Punkte $\xi_i,A,B$ aufgespannt wird.
+Die drei Integrale lassen sich durch Gleichung (2.10) bestimmen, weshalb Fall 3 sich auf Fall 1 reduzieren lässt. 
+
+\textbf{Fall 4:} Allgemeine Lage von $\xi_i$. Die Fälle 1,2,3 treffen nicht zu:\\
+Im letzten Fall lassen sich die Elemente von $V$ wie folgt berechnen ([4] Gleichung 35): 
+\begin{equation}
+    (V)_{ij} = 
+    - \int_{\triangle \xi_i'BC} + \int_{\triangle \xi_i'AB} - \int_{\triangle \xi_i'AC}.
+\end{equation}
+Dabei ist $\xi_i'$ die Projektion des Punktes $\xi_i$ auf die Ebene die durch das Dreieck $\tau_j$ gebildet wird. Hier lassen sich die Integrale durch Gleichung (2.3) aus Fall 2 bestimmen.
+
+\fcolorbox{yellow}{yellow}{%
+\parbox{\textwidth}{%
+$K$ lässt sich dabei analog zu $V$ lösen, wobei folgende Änderungen vorgenommen werden müssen: 
+}}
+
+
+\section{NESSie}
+\label{sec:related:sec5}
+NESSie ist eine in Julia entwickelte Bibliothek zur effizienten Berechnung der lokalen und nicht-lokalen Protein-Elektrostatik mithilfe der Randelementmethode (BEM).
+Sie dient als Referenzimplementierung für die Umsetzung der lokalen Protein-Elektrostatik in dieser Arbeit und wurde in der Dissertation 
+\textit{\glqq Space-efficient and exact system representations for the nonlocal protein electrostatics problem\grqq} \cite{3} dokumentiert.
+Wie in dieser Arbeit werden in NESSie die in (2.3) definierten impliziten Systemmatrizen zum lösen der Gleichungssysteme genutzt.
+
+Die Funktionsweise von NESSie lässt sich in drei Schritte aufteilen:\\
+1. Erstellen eines Modells. Ein Modell besteht hauptsächlich aus drei Dingen. \textit{model} ist die Oberfläche des Proteins in Form von Dreiecken. Diese wird als \textit{.stl} oder 
+\textit{.off}-Datei eingelesen
+
+
+
+
+
+
+\section{TFOCS}
+\label{sec:related:sec6}

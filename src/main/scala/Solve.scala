@@ -172,6 +172,7 @@ object Solve {
     val Amatrix = Local.matrixA(model)
     val elems = model.elements
     val func = Amatrix.func
+    //val func: (Triangle, Triangle) => Double = (T1, T2) => T1.xi(1) + T2.xi(2)
 
     //Matrix-Vektor-Mult aus RowInteraktion
     //--------------------------------------------------------------------------------------------------------------------
@@ -187,6 +188,7 @@ object Solve {
       import spark.implicits._
 
       val vectorBroadcast = sc.broadcast(vector.values)
+      val colElemsBroadcast = sc.broadcast(elems)
 
       //case class RowData(rowIndex: Int, rowValue: Triangle)
       val rowDS = sc.parallelize(elems.zipWithIndex).map { case (rowValue, rowIndex) =>
@@ -194,7 +196,7 @@ object Solve {
       }.toDS()
 
       val resultVector: Dataset[Double] = rowDS.mapPartitions { partition =>
-        val colValues = elems
+        val colValues = colElemsBroadcast.value
         val vecValues = vectorBroadcast.value
         partition.map { row =>
           val rowValue = row.rowValue
@@ -221,6 +223,7 @@ object Solve {
 
       resultRDD
     }
+
     //--------------------------------------------------------------------------------------------------------------------
 
     //Transponierte Matrix mit Matrix-Vektor-Mult
@@ -241,13 +244,14 @@ object Solve {
 
           val yValuesArray = y.flatMap(_.values).collect()
           val vectorBroadcast = sc.broadcast(yValuesArray)
+          val colElemsBroadcast = sc.broadcast(elems)
 
           val rowDS = sc.parallelize(elems.zipWithIndex).map { case (rowValue, rowIndex) =>
             RowData(rowIndex, rowValue)
           }.toDS()
 
           val resultVector: Dataset[Double] = rowDS.mapPartitions { partition =>
-            val colValues = elems
+            val colValues = colElemsBroadcast.value
             val vecValues = vectorBroadcast.value
             partition.map { row =>
               val rowValue = row.rowValue
@@ -257,6 +261,8 @@ object Solve {
             }
           }
 
+//          val count = resultVector.count()
+//          println(count)
           val withOutCollectTime = System.nanoTime()
 
           //Dataset[Double] => DenseVector
@@ -305,8 +311,14 @@ object Solve {
     val A = new TFOCSRowMatrixA(model)
 
     //TFOCS
-    val (x, optimizationData) = TFOCS.optimize(new SmoothQuad(b), A, new ProxL1(lambda), x0, numIterations = MaxIterations) //Standardwert für numIterations = 200 | MAXIMALE ANZAHL AN ITERATIONEN
+    val (x, optimizationData) = TFOCS.optimize(new SmoothQuad(b), A, new ProxZero() , x0, numIterations = MaxIterations) //Standardwert für numIterations = 200 | MAXIMALE ANZAHL AN ITERATIONEN
     logger.info(s"[INFO] [NUMMULT] (1.LGS-Solver): $numMult")
+    val numNMult = nTimes.size
+    logger.info(s"[INFO] [NUMMULT - Normal Mults] (1.LGS-Solver): $numNMult")
+    val numTMult = tTimes.size
+    logger.info(s"[INFO] [NUMMULT - Transpo Mults] (1.LGS-Solver): $numTMult")
+
+
     val numIter = optimizationData.lossHistory.size
     logger.info(s"[INFO] Anzahl Iterationen (1.LGS-Solver): $numIter")
     logger.info(s"[INFO] MultRunTimes: $applyTimes")

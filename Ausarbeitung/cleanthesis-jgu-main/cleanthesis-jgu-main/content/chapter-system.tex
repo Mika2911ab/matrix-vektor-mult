@@ -6,60 +6,249 @@
 
 
 
-\section{Matrix-Vektor-Multiplikation in Spark}
+\section{Implizite Matrixklasse in Apache Spark: RowMatrix}
 \label{sec:system:sec1}
-\noindent\textbf{Wie habe ich die Matrix-Vektor-Mult in Spark umgesetzt?}
-\begin{itemize}
-    \item Verteilen der RowElems und des Vektors an alle Worker (Broadcast)
-    \item Partitionierung der Zeilen
-    \item Partion bestimmt alle Produkte einer Zeile und summiert diese
-    \item Den wichtigen Code-Abschnitt zeigen
-    \item Erklären was im Code passiert
-    \item Was macht Spark da
-\end{itemize}
+Bevor erläutert wird, wie die lokale Berechnung der Protein-Elektrostatik in Apache Spark mit Scala umgesetzt wurde, wird hier auf die zentrale Funktionalität
+dieser Arbeit eingegangen - die Matrix-Vektor-Multiplikation von impliziten Matrizen mit Apache Spark und Scala, angefangen mit der Implementierung impliziter Matrizen.
 
-\noindent\textbf{Warum macht diese umsetztung Sinn?}
+Die impliziten Matrizen wurder hier als Klasse \texttt{RowMatrix} implementiert. Ein Objekt der Klasse \texttt{RowMatrix} wird durch drei 
+Konstruktorparameter erstellt:
 \begin{itemize}
-    \item Gleichmäßige aufteilung in Partitionen
-    \item Produkte der Zeilen müssen summiert werden
-    \item Matrix liegt nie explizit vor
+    \item \texttt{rowElems}: Die Zeilenelemente der Interaktionsmatrix als \texttt{Seq[Triangle]}
+    \item \texttt{colElems}: Die Spaltenelemente der Interaktionsmatrix als \texttt{Seq[Triangle]}
+    \item \texttt{func}: Die Interaktionsfunktion der Interaktionsmatrix. \texttt{func} nimmt zwei Dreiecke als Input und gibt einen \texttt{Double}-Wert 
+    als Output aus.
 \end{itemize}
+Erwähnenswert ist hierbei, dass für die in diesem Projekt verwendeten Interaktionsfunktionen \texttt{rowElems} und \texttt{colElems} identisch sind. Die hier
+vorgestellte Matrix-Vektor-Multiplikation ist dennoch für allgemeine Interaktionsmatrizen mit ungleichen Zeilen- und Spaltenelementen ausgelegt. 
+Die Interaktionsfunktion kann zwar nur mit Dreiecken als Inputs arbeiten, allerdings sind nur minimale Anpassungen nötig, um den Input-Typ dieses Parameters
+zu verändern.
 
-\noindent\textbf{Welche Einschränkungen gibt es?}
+%ToDo: Brauche ich die (Index, Wert)-Paare überhaupt?? Wenn nein, weglassen?
+Die Zeilenelemente \texttt{rowElems} werden nicht einfach als Liste, sondern als \texttt{Dataset[Triangle]} gespeichert.
+Es werden hier Datasets anstelle von RDDs oder DataFrames verwendet, da Datasets sowohl Typsicherheit, als auch eine optimierte Speicherstruktur bieten. 
+
+Eine \texttt{RowMatrix} speichert somit nur drei Dinge: Die Zeilenelemente als \\ \texttt{Dataset[Tirangle]}, die Spaltenelemente als \texttt{Seq[Triangle]}, und die Funktion \texttt{func}.
+Diese drei Information reichen um die gesamte Matrix abzuspeichern wie in \ref{sec:related:sec2} gezeigt. Die Werte werden somit nicht explizit gespeichert, wodurch die Speicherkosten,
+gerade für große Matrizen mit einer sinnvollen Funktion für \texttt{func}, stark reduziert werden.
+
+Für \texttt{RowMatrix} ist eine \texttt{get}-Funktion implementiert, welche zwar nicht benötigt wird aber zeigt wie auf die Elemente der Matrix zugegriffen werden können. Um den Wert eines
+Elements in der Matrix zu bestimmen, wird das entsprechende Zeilenelement und das Spaltenlement an die Funktion \texttt{func} übergeben, die in diesem Fall ein \texttt{Double}-Wert
+zurückgibt. Dieser Wert entspricht dem Matrixelement and dieser Stelle. Hier wird der Nachteil der impliziten Darstellung klar. Wenn die Berechnung von \texttt{func} sehr komplex ist
+kann das starken Einfluss auf die Performance haben, da die Werte erst beim abrufen berechnet werden.
+
+%Mit dem nächsten Abschnitt weiter machen
+
+
+
+\section{Matrix-Vektor-Multiplikation impliziter Matrizen mit Apache Spark}
+\label{sec:system:sec2}
+%ToDo: Alles zu ARRAY!!! ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+In der Funktion \texttt{rowMatrixVectorMult} ist die Matrix-Vektor-Multiplikation für die impliziten Matrizen implementiert. Als Eingabe dient ein Objekt vom Typ \texttt{RowMatrix}
+und der Vektor als \texttt{Seq[Double]}. 
+Der Codeabschnitt in \ref{lst:matrixmult} zeigt den zentralen Code zum bestimmen des Matrix-Vektor-Produkts. 
+
+Zuerst wird der Vektor und die Spalten-Elemente als Broadcast-Variablen auf alle Worker verteilt. 
+Dies ist sinnvoll, da alle Knoten den gesamten Vektor und die gesamten Spalten-Elemente für die Matrix-Vektor-Multiplikation benötigen.
+Durch das broadcasten dieser Daten wird nun verhindert, dass jeder Worker bei jeder Berechnung die Spalten-Elemente und den Vektor neu in den Speicher laden müssen.
+Da beide Broadcast-Variablen nur eine Größe von $n$ haben, sollte es auch bei größeren Matrizen kein Problem sein diese zu speichern, wodurch der Multiplikation gut skaliert.
+
+Wie in Abschnitt \ref{sec:system:sec1} beschrieben, werden die Zeilen-Elemente der Matrix als Dataset (\texttt{rowDS}) gespeichert. 
+Spark unterteilt dieses Dataset in Partitionen und verteilt diese auf die verfügbaren Knoten. 
+Jeder Worker-Knoten bekommt somit eine Teilmenge der Zeilenelemente und kann diese unabhängig verarbeiten, wodurch die parallele Berechnung ermöglicht wird.
+
+Nachdem nun die Daten auf die Worker-Knoten verteilt wurden, beginnt die eigentliche Berechnung des Matrix-Vektor-Produkts. 
+Diese erfolgt durch den Aufruf von \texttt{mapPartitions} auf das Zeilen-Dataset \texttt{rowDS}.
+Alle folgenden Berechnung finden parallel auf den Partitionen statt. 
+Die Nutzung von \texttt{mapPartitions} anstelle von \texttt{map} hat hier den Vorteil, dass nicht jede Zeile einzeln, sondern direkt eine gesamte Partition verarbeitet wird.
+Dadurch wird der Overhead, welcher durch die wiederholte Initialisierung enstehen würde, reduziert.
+
+Innerhalb der \texttt{mapPartitions}-Funktion wird über jede Zeile der Partition iteriert. 
+Dabei werden die Matrixelemente mithilfe einer Schleife über alle Spalten-Elemente durch die Interaktionsfunktion berechnet, 
+mit den entsprechenden Vektorwerten multipliziert und zur Gesamtsumme addiert. 
+
+\clearpage
+\begin{lstlisting}[caption={Matrix-Vektor-Multiplikation in Spark und Scala}, label={lst:matrixmult}, basicstyle=\footnotesize]
+val vectorBroadcast = spark.sparkContext.broadcast(vector)
+val colBroadcast = spark.sparkContext.broadcast(rowMatrix.colElems)
+
+val resultVector: Dataset[Double] = rowMatrix.rowDS
+  .mapPartitions { partition =>
+    partition.map { row =>
+      var sum = 0.0
+      for (i <- colBroadcast.value.indices) {
+        sum += rowMatrix.func(row, colBroadcast.value(i)) *
+               vectorBroadcast.value(i)
+      }
+      sum
+    }
+  }
+\end{lstlisting}
+
+Wichtig hierbei ist, dass die Matrixelemente sofort zur Summe addiert werden, wodurch sie niemals explizit gespeichert werden, 
+was die Speicherkosten stark reduziert.
+
+Innerhalb der \texttt{mapPartitions}-Funktion wird über jede Zeile der Partition iteriert. 
+Dabei werden die Matrixelemente mithilfe einer Schleife über alle Spalten-Elemente durch die Interaktionsfunktion berechnet, 
+mit den entsprechenden Vektorwerten multipliziert und zur Gesamtsumme addiert. 
+Wichtig hierbei ist, dass die Matrixelemente sofort zur Summe addiert werden, wodurch sie niemals explizit gespeichert werden, was die Speicherkosten stark reduziert.
+
+Die Ausgabe dieser Berechnungen ist ein \texttt{Dataset[Double]} welche das Matrix-Vektor-Produkt beinhaltet und entweder verteilt weiterverabreitet, 
+oder mit \texttt{.collect} in ein Array geschrieben werden kann.
+
+Es wurde sich für diese Implementierung entschieden, da sie die verteilte Rechenleistung von Spark nutzt um eine effiziente Berechnung für große Matrizen zu gewährleisten.
+Diese Implementierung legt Wert darauf die Speicherkosten gering zu halten, in dem die Werte dynamisch berechnet werden. Ein Nachteil dieser Implementierung ist, dass die
+Laufzeit stark von der effizienz der Interaktionsfunktion abhängt. Jedes Matrixelement wird einmal berechnet, sodass bei einer rechenintensiven Interaktionsfunktion die 
+Laufzeit entsprechend hoch sein kann.
+
+Außerdem ist fraglich, wie sinnvoll diese Implementierung für kleinere Matrizen ist.
+Spark ist darauf ausgelegt große Datenmengen auf mehrere Knoten zu verteilen, wodurch die Partitionierung der Zeilenelemente in solchen Fällen gegebenenfalls
+mehr Zeit kosten kann, als sie an Geschwindigkeit gewinnt. 
+Gerade bei sehr kleinen Matrizen, kann der Overhead durch das Verwalten der Partitionen, das Verteilen der Berechnung und das Sammeln der 
+Ergebnisse die eigentliche Berechnung des Ergebnisvektors überwiegen. In solchen Fällen könnte eine andere Partitionierung sinnvoller sein.
+
+Die Speicherkosten dieser Matrix-Vektor-Multiplikation hängt von den verwendeten Datentypen, sowie hauptsächlich von der Matrixgröße ab. Für eine $n \times m$ Matrix setzt sich der
+Speicherverbrauch aus folgenden Bestandteilen zusammen:
 \begin{itemize}
-    \item Ergebnisse müssen zusammen geschrieben werden (collect), was dauert
-\end{itemize}
+  \item \texttt{rowDS}: Das Zeilen-Dataset speichert $n$ Objekte vom Typ Triangle ab. Folglich benötigt \texttt{rowDS} $n \cdot d$ Byte,
+  wobei $d$ die Bytekosten für ein Objekt Triangle, oder ein anderes belibiges Objekt sind. 
+  \item \texttt{colBroadcast}: Die Spaltenelemente liegen als Seq[Triangle] in der Broadcast-Variable \texttt{colBroadcast}. Diese Sequenz
+  besteht aus $m$ Dreicken, wodurch $m \cdot d$ Speicher benötigt wird. Da es sich um eine Broadcastvariable handelt, enstehen diese 
+  Speicherkosten für alle Worker.
+  \item \texttt{vectorBroadcast}: Der Vektor besteht aus $m$ Double-Werten und benötigt somit $m \cdot 8$ Byte. Als Broadcastvariable
+  wird der Vektor ebenfalls auf alle Worker verteilt.
+  \item \texttt{resultVector}: Der Ergebnisvektor ist ein Dataset[Double], welcher $n$ Werte speichert und somit $n \cdot 8$ Byte benötigt.
+\end{itemize} 
+Somit ergeben sich Gesamtspeicherkosten von $dn + dm + 8m + 8n$ Byte. 
 
-\colorbox{yellow}{Performance und Skalierbarkeit schon hier oder bei den Results?} \\
-\colorbox{yellow}{Programmcode hier oder im Programmausdrucksverzeichnis}
+Eine Matrix mit Double statt Triangle als Eingabe ($d=8$) benötigt 
+somit $16m + 12n$ Speicher. Für eine extrem große Matrix mit $n = m = 1e^6$, ergeben sich in diesem Fall Speicherkosten von etwa 32MB. 
+Als Vergleich, für eine explizite Matrix-Vektor-Multiplikation mit Speicherkosten von $8n \cdot 8m + 8n + 8m$ ergeben sich Speicherkosten von
+etwa 64TB.
+Zur Vereinfachung des Beispiels wurden hier Double- statt Trianglewerte verwendet, um die Vorteile einer impliziten Multiplikation unabhängig von diesem Projekt zu 
+verdeutlichen. Genaue Messungen zum Speicherverbrauch und zur Laufzeit der Berechnung befinden sich in (Ref auf Results).
+%ToDo: Ref auf Results --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+%ToDo: Vor dem Benchmarken, alles auf Arrays!
+
+
+
+
+
+
 
 
 
 \section{Lokale Protein-Elektrostatik-Berechnung in Scala/Spark}
-\label{sec:system:sec2}
+\label{sec:system:sec3}
+
+Wie in Abschnitt \label{sec:related:sec3} erwähnt wird die lokale Berechnung der Protein-Elektrostatik als Anwendungsfall verwendet, 
+um die Funktionalität der Matrix-Vektor-Multiplikation zu testen. In diesem Abschnitt wird darauf eingegangen, wie die Berechnung der 
+Protein-Elektrostatik in Scala implementiert wurde. Da diese Implementierung stark auf NESSie als Refernzimplementierung basiert wird
+auch auf die Unterschiede zwischen den beiden Projekten eingegangen.
+
+\subsection{Interaktionsmatrizen von $\mathcal{V}$ und $\mathcal{K}$}
+
+Um die Gleichungssysteme in \ref{eq:2.1} und \ref{eq:2.2} aufzustellen ist es zunächst nötig die Interaktionsfunktionen für $\mathcal{V}$ und $\mathcal{K}$
+zu implementieren, welche in \ref{eq:2.3} und \ref{eq:2.4} definiert wurden. 
+Diese Funktionen benötigen als Eingabe ein Dreieckspaar $(\tau_i, \tau_j)$. 
+Die Dreiecke werden als case class über die drei Eckpunkte $x,y,z$ implementiert, wobei die Punkte als Arrays mit jeweils drei Doublewerten als Koordinaten abgespeichert werden.
+Zusätzlich zu den Dreiecken benötigen die Interaktionsfunktion das Zentrum der Dreiecke $\xi$ und den nach außen zeigenden normierten Normalenvektor $\hat{n}$ der Dreiecke. 
+Außerdem wird für eine spätere Berechnung die Distanz zum Ursprung benötigt.
+Alle diese Informationen werden beim einlesen der Dreiecke berechnet und in der Dreicksklasse gespeichert. 
+Ein Dreieck speichert somit fünf Koordinaten als Array[Double] ($x$,$y$,$z$,$\hat{n}$,$\xi$) und ein Double (Distanz zum Ursprung).
+Durch das zusätzliche abspeichern dieser Informationen erhöht sich der zwar den benötigte Speicher, allerdings wird vermieden, dass die Werte wiederholt innerhalb der Interaktionsfunktionen
+berechnet werden. Gerade wenn die Matrix wiederholt in einer Multiplikation verwendet wird, macht es mehr Sinn die Werte einmalig zu bestimmen und in der Dreiecksklasse abzuspeichern.
+Zudem steigen die Speicherkosten dabei nur linear an.
+
+Die Interaktionsfunktionen sind nun so konzipiert, dass ein Matrixelement berechnen, indem sie ein Dreieckspaar erhalten, das Matrixelement für dieses Paar bestimmen und als Double ausgeben.
+Wie die Interaktionsfunktionen für $\mathcal{V}$ und $\mathcal{K}$ mathematisch gelöst werden wurde in Abschnitt \ref{sec:related:sec4} gezeigt. 
+Die Scala-Implementierung in diesem Projekt basiert dabei stark auf der Implementierung von NESSie in Julia.
+
+Zum Lösen der Integrale von $\mathcal{V}$ und $\mathcal{K}$ wird das in \ref{sec:related:sec4} beschriebene Kollokationsverfahren verwendet.
+Die Methode nutzt eine Fallunterscheidung je nach Position von $\xi_i$ relativ zum Dreieck $\tau_j$, um das Integral analytisch zu lösen.
+Es wird für jedes Dreieckspaar ($\tau_i$,$\tau_j$) das zugehörige Matrixelement berechnet, 
+indem die Kollokationsformeln für die verschiedenen Fälle anwendet werden.
+
+%ToDO: Nochmal checken: Gibt es mehr (wichtige) Unterschiede die ich vielleicht nennen sollte? Wenn ja: Hierhin damit
+
+Ein Problem bei der Implementierung mit Scala ist die mathematische Operation $\arcsin$, welche für Fall 2 und Fall 4 verwendet wird.
+Nach ersten Tests ist aufgefallen, dass ein sehr großer Teil der Laufzeit durch die Berechnung von $\arcsin (\chi \sin \varphi)$ entstand. 
+Die Benchmarks die in [refAufAsinResults] vorgestellt werden, haben gezeigt, dass die in \textit{scala.math} bereitgestellte $\arcsin$-Funktion etwa 15-mal langsamer als die in
+Julia genutzte Funktion ist. Das kann für massive Unterschiede in der Performance sorgen. 
+Als Alternative hat sich hier die $\arcsin$-Funktion aus der \textit{FastMath}-Bibliothek von \textit{Apache Commons Math} angeboten.
+Wie in den Benchmarks in [refAufAsinResults] gezeigt erzielt \texttt{FastMath.asin} eine etwa dreimal schnellere Laufzeit, ist damit aber immernoch etwa 5-mal langsamer als Julia.
+Dieser starke Performanceunterschied ist kritisch, da die langsame Berechnungen von $\arcsin$ etwa 70\% der Laufzeit einer Matrix-Vektor-Multipliaktion mit $\mathcal{V}$ und $\mathcal{K}$ 
+ausmacht. 
+Eine effizientere Implementierung von $\arcsin$ wie in Julia, würde dahier die Laufzeit stark verbessern.
+%ToDo: Das mit den 70% Nochmal genauer testen
+%ToDo: 2 Refs auf Asin results!!!!!
+
+
+Um zu überprüfen ob die Funktionen für $\mathcal{V}$ und $\mathcal{K}$ korrekt implementiert wurden, wurde der $RMSE$ werden. 
+Dabei wurde, sowohl in diesem Projekt als auch in NESSie, für ein Testsystem eine Matrix-Vektor-Multiplikation mit einem Vektor bestehend aus Einsen durchgeführt. 
+Die Ähnlichkeit der Scala/Spark- und NESSie-Ergebnisvektoren wurde anhand des RMSEs bestimmt.
+Der $Root Mean Square Error$ (RMSE) ist ein Maß für den durchschnittlichen quadratischen Fehler zwischen zwei Vektoren und wird wie folgt berechnet:
+\begin{equation}
+  RMSE = \sqrt{\sum_{i=1}^{n} \frac{(\hat{y}_i - y_i)^2}{n}}
+\end{equation}
+In [refAufRMSEResults] werden die RMSEs eines Testsystems für alle Funktionen aufgelistet.
+%ToDo: RMSE lieber am Anfang oder Ende als extra Subsection? Macht vllt mehr Sinn.
+
+
+
+
+
+
+\subsection{Potentiale $\hat{u}_{mol}$ und $\hat{q}_{mol}$}
+Zum Berechnen der Potentiale $\hat{u}_{mol}$ und $\hat{q}_{mol}$ werden zusätzlich zu den Dreiecken auch die Ladungen sowie die Parameter $\varepsilon_\Omega$ und $\varepsilon_\Sigma$
+als Eingabe benötigt. Alle diese Informationen werden, genauso wie in NESSie in einem Objekt der Klasse \texttt{Model} gespeichert. Ein Objekt vom Typ Model enthält also die folgenden Dinge:
+\begin{itemize}
+  \item \texttt{elements}: Die Obenflächendreicke, gespeichert als \texttt{Seq[Triangle]}.
+  \item \texttt{charges}: Die Ladungen, gespeichert als \texttt{Seq[Charge]}. Ein Objekt Charge speichert dabei die Position $r$ und die dimensionslose Ladung $\zeta$. 
+  Die Ladungen werden als .pqr-Datei eingelesen. 
+  \item \texttt{params}: Die Parameter als Objekt \texttt{Params}, welches die vier Parameter $\varepsilon_\Omega$, $\varepsilon_\Sigma$, $\varepsilon_{\infty}$ und $\gamma$ 
+  als Double speichert. Für die Berechnung von $\hat{u}_{mol}$ und $\hat{q}_{mol}$ werden nur die Parameter $\varepsilon_\Omega$ und $\varepsilon_\Sigma$ verwendet.
+\end{itemize}
+Ein Model dient nun zur Eingabe, um die Berechnungen für $\hat{u}_{mol}$ und $\hat{q}_{mol}$ durchzuführen. Zur Berechnung werden die in \ref{eq:2.5} und \ref{eq:2.6} definierten Formeln
+verwendet. Die Vektoren für $\hat{u}_{mol}$ und $\hat{q}_{mol}$ werden als \texttt{Seq[Double]} gespeichert und können somit später als Vektor einer Matrix-Vektor-Multiplikation übergeben
+werden.
+
+Um die Ergebnisse auf ihre Korrektheit zu überprüfen wurde hier ebenfalls der RMSE zwischen den Scala und Julia Ergebnissen bestimmt [refAufRMSEResults].
+%ToDo: Ref auf RMSE Results!
+
+
+
+
+
+
+
+\subsection{Aufstellen und Lösen der Gleichungssysteme}
+Nachdem nun die Interaktionsfunktionen für $\mathcal{V}$ und $\mathcal{K}$ definiert sind und sich die Poteniale $\hat{u}_{mol}$ und $\hat{q}_{mol}$ eines Models bestimmen lassen,
+geht es im nächsten Schritt darum das erste Gleichungssystem \ref{eq:2.1} zu lösen.
+
+Das Gleichungssysteme hat die Form $Ax = b$, wobei $A$ als Interaktionsmatrix $\mathcal{A}$ definiert wird. $b$ ist ein Vektor welcher durch Matrix-Vektor-Multiplikationen und 
+Vektor-Subtraktionen bestimmt wird.
+
+Der Vektor $b$ für das erste Gleichungssystem ist basierend auf \ref{eq:2.1} wie folgt definiert:
+\begin{equation}
+  b = K \hat{u}_{\text{mol}} - \frac{1}{2} \hat{u}_{\text{mol}} - \frac{\varepsilon_\Omega}{\varepsilon_\Sigma} V \hat{q}_{\text{mol}}
+\end{equation}
+Um den Vektor $b$ zu bestimmen werden für das Model die Interaktionsmatrizen $\mathcal{V}$ und $\mathcal{K}$ aufgestellt und die Potentiale $\hat{u}_{mol}$ und $\hat{q}_{mol}$ bestimmt.
+Als nächstes werden die Matrix-Vektor-Multiplikationen für $\mathcal{K} \cdot \hat{u}_{mol}$ und $\mathcal{V} \cdot \hat{q}_{mol}$ durchgeführt. Danach werden die Faktoren auf die jeweiligen 
+Vektoren angewendet und die resultierenden Terme entsprechend subtrahiert.
+
+Das Ergebnis dieser Berechnungen ist der Vektor $b$ als \texttt{Seq[Double]}, welcher ebenfalls auf Korrektheit überprüft wurde [refAufRMSEResults].
+%ToDo: Ref auf RMSE Results!
+
+
+%Weiter gehts mit der Erklärung von A!
+
+
+
+
 \noindent\textbf{Wie wurde das restliche Juliaprojekt in Spark/Scala umgeschrieben: \\
 Inputs:}
-\begin{itemize}
-    \item Dreiecke
-    \item Charges
-    \item Potentiale
-\end{itemize}
 
-\noindent\textbf{Interaktionsfunktionen}
-\begin{itemize}
-    \item Implementierung von Vfun und Kfun wie in NESSie 
-    \item Zur Überprüfung der Ergebnisse: Matrix mit den Funktionen und echten Daten mal ones. Ergebnis mit NESSie verglichen (RMSE)
-    \item \textbf{asin-Problem}. scala.asin ist ~15x langsamer als Julia. Starker Laufzeitverlust. FastMath.asin nur ~5x langsamer. RMSE(scala.asin, FastMath.asin) akzeptabel
-    \item Verwendung des Kollokationsverfahrens
-    \item Funktionen basieren vollständig auf Scala, also ohne Spark
-\end{itemize}
-
-\noindent\textbf{Potentiale}
-\begin{itemize}
-    \item Implementierung von $\phi_{\text{mol}}$, $\nabla \phi_{\text{mol}}$, $q_{\text{mol}}$ und $u_{\text{mol}}$
-    \item Auch hier: Überprüfung der Ergebnisse durch den RMSE
-    \item Auch hier: der Teil ohne Spark
-\end{itemize}
 
 \noindent\textbf{Gleichungssysteme}
 \begin{itemize}
@@ -83,7 +272,7 @@ Inputs:}
 
 
 \section{Anbindung an den TFOC-Solver}
-\label{sec:system:sec3}
+\label{sec:system:sec4}
 \begin{itemize}
     \item Der Solver verwendet eine eigene Klasse LinopMatrix
     \item LinopMatrix hat die Operationen: apply und t.apply

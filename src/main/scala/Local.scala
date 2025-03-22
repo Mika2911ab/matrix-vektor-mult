@@ -52,7 +52,7 @@ object Local {
 
   def vectorb(
              model: Model
-             ): Seq[Double] = {
+             ): Array[Double] = {
     //Matrizen K und V
     val K = new RowMatrix(model.elements, model.elements, Kfun.Kfun)
     val V = new RowMatrix(model.elements, model.elements, Vfun.Vfun)
@@ -80,9 +80,9 @@ object Local {
   }
 
   def secondVectorb(
-                   u: Seq[Double],
-                   elems: Seq[Triangle],
-                   ): Seq[Double] = {
+                   u: Array[Double],
+                   elems: Array[Triangle],
+                   ): Array[Double] = {
 
     val lhs = u.map(x => 2 * Pi * x)
 

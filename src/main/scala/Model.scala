@@ -3,11 +3,11 @@ import scala.io.Source
 //nodes: KP
 //elements: Dreiecke
 //charges: aus der pqr-Datei einlesen
-//params: [εΩ, εΣ, ε∞, λ] | Standardwerte: Seq(2.0, 78.0, 1.8, 20.0)
+//params: [εΩ, εΣ, ε∞, λ] | Standardwerte: Array(2.0, 78.0, 1.8, 20.0)
 case class Model(
                 //nodes
-                elements: Seq[Triangle],
-                charges: Seq[Charge] = Seq(),
+                elements: Array[Triangle],
+                charges: Array[Charge] = Array(),
                 params: Params = Params()
                 )
 
@@ -33,29 +33,32 @@ case class Charge(
 
 object PqrReader {
 
-  def readPqr(filePath: String): Seq[Charge] = {
+  def readPqr(filePath: String): Array[Charge] = {
     val charges = Source.fromFile(filePath).getLines().flatMap { line =>
       if (!line.startsWith("ATOM")) None
       else {
         try {
-          val x = line.substring(30, 38).trim.toDouble
-          val y = line.substring(38, 46).trim.toDouble
-          val z = line.substring(46, 54).trim.toDouble
-          val charge = line.substring(54, 62).trim.toDouble
+          val parts = line.trim.split("\\s+")
+
+          val x = parts(5).toDouble
+          val y = parts(6).toDouble
+          val z = parts(7).toDouble
+          val charge = parts(8).toDouble
 
           if (charge == 0.0) None
           else Some(Charge(Array(x, y, z), charge))
         } catch {
-          case _: Throwable => None
+          case e: Throwable => None
         }
       }
-    }.toSeq
-    charges
+    }
+    charges.toArray
   }
 
   def main(args: Array[String]): Unit = {
     //Beispiel:
-    val filePath = "C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\Data\\1c4k-macro.pqr"
+    val filePath = "C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\Data\\1c4k\\1c4k-macro.pqr"
+    //val filePath = "C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\Data\\born\\ca.pqr"
     val charges = readPqr(filePath)
     charges.take(5).foreach(println)
     println(s"Total charges: ${charges.size}")

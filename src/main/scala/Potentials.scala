@@ -7,7 +7,7 @@ object Potentials {
   // base.potentials.jl - Zeilen 79-101
   def Umol(
             model: Model
-          ): Seq[Double] = {
+          ): Array[Double] = {
     //model.params.εΩ / φmol(model)
     val φmolVec = φmol(model)
     φmolVec.map(x => (x /model.params.εΩ))
@@ -16,23 +16,23 @@ object Potentials {
   //aufstellen des Vektors
   def φmol(
             model: Model
-          ): Seq[Double] = {
+          ): Array[Double] = {
 
     model.elements.map(ξ => φmol(ξ.xi, model.charges))
   }
 
   //für post
   def φmol(
-            Ξ: Seq[Seq[Double]],
-            charges: Seq[Charge]
-          ): Seq[Double] = {
+            Ξ: Array[Array[Double]],
+            charges: Array[Charge]
+          ): Array[Double] = {
     Ξ.map(center => φmol(center.toArray, charges))
   }
 
   //Bestimmen der einzelnen Werte
   def φmol(
             ξ: Array[Double],
-            charges: Seq[Charge]
+            charges: Array[Charge]
           ): Double = {
 
     val tolerance = 1e-10
@@ -50,20 +50,20 @@ object Potentials {
   // base.potentials.jl - Zeilen 128-140
   def Qmol(
             model: Model
-          ): Seq[Double] = {
+          ): Array[Double] = {
     val DelnφmolVec = Delnφmol(model)
     DelnφmolVec.map(x => (x / model.params.εΩ))
   }
 
   def Delnφmol( //Syntaxerror mit ∂ₙφmol
                 model: Model
-              ): Seq[Double] = {
+              ): Array[Double] = {
     model.elements.map(ξ => Delnφmol(ξ, model.charges))
   }
 
   def Delnφmol(
                 ξ: Triangle,
-                charges: Seq[Charge]
+                charges: Array[Charge]
               ): Double = {
     if (charges.isEmpty) {
       0.0

@@ -2,10 +2,10 @@ import scala.math._
 
 case class BEM(
               model: Model,
-              u: Seq[Double],
-              q: Seq[Double],
-              umol: Seq[Double],
-              qmol: Seq[Double]
+              u: Array[Double],
+              q: Array[Double],
+              umol: Array[Double],
+              qmol: Array[Double]
               )
 
 //NESSie: bem/post.jl Zeile 65
@@ -14,9 +14,9 @@ object Post {
   val etol = 1.45e-8
 
   def φΩ(
-          Ξ: Seq[Seq[Double]], //Beobachtungspunkte/Center/xi/ξ
+          Ξ: Array[Array[Double]], //Beobachtungspunkte/Center/xi/ξ
           bem: BEM
-        ): Seq[Double] = {
+        ): Array[Double] = {
 
     //result vector
     var φ = Array.fill(Ξ.size)(0.0)
@@ -43,9 +43,9 @@ object Post {
 
 
   def φΣ(
-          Ξ: Seq[Seq[Double]],
+          Ξ: Array[Array[Double]],
           bem: BEM
-        ): Seq[Double] = {
+        ): Array[Double] = {
 
     //result vector
     var φ = Array.fill(Ξ.size)(0.0)
@@ -84,11 +84,11 @@ object Post {
 
   def laplacecoll(
                    ptype: String,
-                   dest: Seq[Double],
-                   elements: Seq[Triangle],
-                   Ξ: Seq[Seq[Double]],
-                   fvals: Seq[Double]
-                 ): Seq[Double] = {
+                   dest: Array[Double],
+                   elements: Array[Triangle],
+                   Ξ: Array[Array[Double]],
+                   fvals: Array[Double]
+                 ): Array[Double] = {
     var result = dest.toArray
     var ξ = Array(0.0, 0.0, 0.0)      //Wird überschrieben
 
@@ -114,7 +114,7 @@ object Post {
       }
     }
 
-    result.toSeq
+    result
   }
 }
 

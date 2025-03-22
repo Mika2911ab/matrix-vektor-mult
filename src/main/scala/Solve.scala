@@ -26,9 +26,9 @@ object Solve {
 
   //Nicht kompatibel für das erste LGS
   def SolveWithTFOCS(
-                      Aelems: Seq[Triangle],
+                      Aelems: Array[Triangle],
                       Afunc: (Triangle, Triangle) => Double,
-                      Bvector: Seq[Double],
+                      Bvector: Array[Double],
                       Initialx: Option[DenseVector] = None,
                       lambda: Double = 0.1,
                       MaxIterations: Int = 200,  //maximale Anzahl an Iterationen
@@ -61,7 +61,7 @@ object Solve {
   }
 
   class TFOCSRowMatrix(
-                        elems: Seq[Triangle],
+                        elems: Array[Triangle],
                         func: (Triangle, Triangle) => Double
                       ) extends LinearOperator[DenseVector, DVector] with Serializable {
 
@@ -291,7 +291,7 @@ object Solve {
 
   def SolveFirstLGSWithTFOCS(
                       model: Model,
-                      Bvector: Seq[Double],
+                      Bvector: Array[Double],
                       Initialx: Option[DenseVector] = None,
                       lambda: Double = 0.1,
                       MaxIterations: Int = 200, //maximale Anzahl an Iterationen

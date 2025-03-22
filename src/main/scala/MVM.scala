@@ -10,7 +10,7 @@ object MVM {
   def exampleWorkflow(
                      elementsPath: String, //Pfad zur .stl Datei mit Dreiecken
                      chargesPath: String,  //Pfad zur .pqr Datei mit Charges
-                     Ξ: Seq[Seq[Double]]   //Beobachtungspunkte. Nur für das Postprocessing
+                     Ξ: Array[Array[Double]]   //Beobachtungspunkte. Nur für das Postprocessing
 
                      ): Unit = {
 
@@ -62,7 +62,7 @@ object MVM {
   //Rechte Seite für das erste LGS bestimmen
   def RHS_firstLGS(
                     model: Model
-                  ): Seq[Double] = {
+                  ): Array[Double] = {
     Local.vectorb(model)
   }
 
@@ -73,7 +73,7 @@ object MVM {
   //erstes LGS mit TFOCS berechnen (Einmal ohne extra Berechnung der RHS, einmal mit)
   def SolveFirstLGS(
                    model: Model,
-                   rhs: Seq[Double], //(b)
+                   rhs: Array[Double], //(b)
 
                    lambda: Double = 1e-10,
                    maxIter: Int = 200,
@@ -85,7 +85,7 @@ object MVM {
   }
   def SolveFirstLGSwithoutRHS(
                      model: Model,
-                     //rhs: Seq[Double], //(b)
+                     //rhs: Array[Double], //(b)
 
                      lambda: Double = 1e-10,
                      maxIter: Int = 200,
@@ -104,15 +104,15 @@ object MVM {
   //Rechte Seite für das zweite LGS bestimmen
   def RHS_secondLGS(
                      model: Model,
-                     u: Seq[Double]
-                   ): Seq[Double] = {
+                     u: Array[Double]
+                   ): Array[Double] = {
     Local.secondVectorb(u, model.elements)
   }
 
   def RHS_secondLGS(
-                     elems: Seq[Triangle],
-                     u: Seq[Double]
-                   ): Seq[Double] = {
+                     elems: Array[Triangle],
+                     u: Array[Double]
+                   ): Array[Double] = {
     Local.secondVectorb(u, elems)
   }
 
@@ -123,7 +123,7 @@ object MVM {
   //zweites LGS mit TFOCS berechnen
   def SolveSecondLGS(
                      model: Model,
-                     rhs: Seq[Double],
+                     rhs: Array[Double],
 
                      lambda: Double = 1e-10,
                      maxIter: Int = 200,
@@ -141,18 +141,18 @@ object MVM {
   //BEM erstellen
   def CreateBEM(
                  model: Model,
-                 u: Seq[Double],
-                 q: Seq[Double],
-                 umol: Seq[Double],
-                 qmol: Seq[Double]
+                 u: Array[Double],
+                 q: Array[Double],
+                 umol: Array[Double],
+                 qmol: Array[Double]
                ): BEM = {
     new BEM(model = model, u = u, q = q, umol = umol, qmol = qmol)
   }
 
   def CreateBEM(
                  model: Model,
-                 u: Seq[Double],
-                 q: Seq[Double],
+                 u: Array[Double],
+                 q: Array[Double],
                ): BEM = {
     new BEM(model = model, u = u, q = q, umol = Potentials.Umol(model), qmol = Potentials.Qmol(model))
   }
@@ -163,23 +163,23 @@ object MVM {
   //7.
   //postprocessing
   def Postprocessing(
-            Ξ: Seq[Seq[Double]], //Beobachtungspunkte/Center/xi/ξ
+            Ξ: Array[Array[Double]], //Beobachtungspunkte/Center/xi/ξ
             bem: BEM
-          ): (Seq[Double], Seq[Double]) = {
+          ): (Array[Double], Array[Double]) = {
     (CalcφΩ(Ξ, bem), CalcφΣ(Ξ, bem))
   }
   //postprocessing: φΩ
   def CalcφΩ(
-            Ξ: Seq[Seq[Double]], //Beobachtungspunkte/Center/xi/ξ
+            Ξ: Array[Array[Double]], //Beobachtungspunkte/Center/xi/ξ
             bem: BEM
-          ): Seq[Double] = {
+          ): Array[Double] = {
     Post.φΩ(Ξ, bem)
   }
   //postprocessing: φΣ
   def CalcφΣ(
-              Ξ: Seq[Seq[Double]], //Beobachtungspunkte/Center/xi/ξ
+              Ξ: Array[Array[Double]], //Beobachtungspunkte/Center/xi/ξ
               bem: BEM
-            ): Seq[Double] = {
+            ): Array[Double] = {
     Post.φΣ(Ξ, bem)
   }
 
@@ -194,8 +194,8 @@ object MVM {
     CalcRMSE.RMSEwithPaths(APath, BPath)
   }
   def RMSE(
-          ASeq: Seq[Double],
-          BSeq: Seq[Double]
+          ASeq: Array[Double],
+          BSeq: Array[Double]
           ): Double = {
     CalcRMSE.RMSEwithSequences(ASeq, BSeq)
   }

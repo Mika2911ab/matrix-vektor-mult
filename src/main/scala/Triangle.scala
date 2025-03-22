@@ -79,8 +79,8 @@ object TriangleProps{
 
 object BinarySTLParser {
   //Einlesen von STL Datein (nicht ascii.stl!).
-  //Ausgabe: Seq[Triangle]
-  def readBinarySTL(filePath: String): Seq[Triangle] = {
+  //Ausgabe: Array[Triangle]
+  def readBinarySTL(filePath: String): Array[Triangle] = {
     val fileBytes = Files.readAllBytes(Paths.get(filePath))
     val buffer = ByteBuffer.wrap(fileBytes).order(ByteOrder.LITTLE_ENDIAN)
 
@@ -124,7 +124,7 @@ object BinarySTLParser {
       Triangle(vertex1, vertex2, vertex3, nVec, xi, distorig)
     }
 
-    triangles
+    triangles.toArray
   }
 
   def main(args: Array[String]): Unit = {
@@ -137,7 +137,7 @@ object BinarySTLParser {
 }
 
 object OFFParser {
-  def readOFF(filePath: String): Seq[Triangle] = {
+  def readOFF(filePath: String): Array[Triangle] = {
     val lines = Source.fromFile(filePath).getLines().toList
 
     val Array(numVertices, numFaces, _) = lines(1).split(" ").map(_.toInt)
@@ -164,9 +164,9 @@ object OFFParser {
       } else {
         None
       }
-    }.toSeq
+    }
 
-    triangles
+    triangles.toArray
   }
   def main(args: Array[String]): Unit = {
     //testen

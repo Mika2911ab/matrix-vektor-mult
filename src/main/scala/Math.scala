@@ -142,33 +142,9 @@ object Math {
 
   //2 Vektoren subtrahieren
   def subVector(
-               v1: Seq[Double],
-               v2: Seq[Double]
-               ): Seq[Double] = {
-    import org.apache.spark.sql.SparkSession
-    import org.apache.hadoop.fs.{FileSystem, Path}
-
-    val spark = SparkSession.builder()
-      .appName("readCsvAsSeq")
-      .master("local[*]")
-      .getOrCreate()
-    import spark.implicits._
-
-    val dfv1 = v1.toDF("v1")
-    val dfv2 = v2.toDF("v2")
-
-    //Vektoren mit Index zu joinen
-    val dfv1wI = dfv1.withColumn("index1", monotonically_increasing_id())
-    val dfv2wI = dfv2.withColumn("index2", monotonically_increasing_id())
-
-    val result = dfv1wI
-      .join(dfv2wI, dfv1wI("index1") === dfv2wI("index2"))
-      .withColumn("sub", col("v1") - col("v2"))
-      .select("sub")
-
-    result
-      .collect()
-      .map(row => row.getDouble(0))   //Row zu Double
-      .toSeq
+               v1: Array[Double],
+               v2: Array[Double]
+               ): Array[Double] = {
+    v1.zip(v2).map { case (a, b) => a - b}
   }
 }

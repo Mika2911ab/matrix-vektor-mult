@@ -1,16 +1,16 @@
-import org.apache.spark.sql.SparkSession
-import org.apache.spark.rdd.RDD
-import org.apache.spark.broadcast.Broadcast
+import org.apache.spark.sql.{DataFrame, Dataset, SparkSession}
+import org.apache.spark.sql.functions._
+import org.apache.spark.{SparkConf, SparkContext}
 import org.slf4j.LoggerFactory
 
 //Matrixelemete
 case class RowData(rowIndex: Int, rowValue: Triangle)
 
 class RowMatrix(
-                 rowElems: Seq[Triangle],
-                 val colElems: Seq[Triangle],
+                 rowElems: Array[Triangle],
+                 val colElems: Array[Triangle],
                  val func: (Triangle, Triangle) => Double
-               ) extends Serializable {
+               )  extends Serializable {
   val spark: SparkSession = SparkSession.builder()
     .appName("SparkInteraktionsmatrix")
     .master("local[*]")
@@ -18,9 +18,16 @@ class RowMatrix(
 
   import spark.implicits._
 
-  val rowRDD: RDD[(Int, Triangle)] = spark.sparkContext.parallelize(rowElems.zipWithIndex.map {
-    case (rowValue, rowIndex) => (rowIndex, rowValue)
-  })
+//  val rowDS: Dataset[RowData] = rowElems.zipWithIndex.map { case (rowValue, rowIndex) =>
+//    RowData(rowIndex, rowValue)
+//  }.toDS()
+
+  val rowDS: Dataset[Triangle] = rowElems.toSeq.toDS()
+
+  //Da rowDS = colDS gilt, wird in diesem Fall colDS nicht benötigt.
+  //  val colDS: Dataset[ColInfo] = colElems.zipWithIndex.map { case (value, index) => (index, value) }.toDS().map {
+  //    case (col, colVal) => ColInfo(col, colVal)
+  //  }
 
   def get(rowIndex: Int, colIndex: Int): Double = {
     val rowValue = rowElems(rowIndex)
@@ -29,74 +36,74 @@ class RowMatrix(
   }
 }
 
+
 object rowMult {
 
   //Matrix-Vektor_Mult, wobei das Ergebnis automatisch in "outputPath" gespeichert wird
   def rowMatrixVectorMult(
                            rowMatrix: RowMatrix,
-                           vector: Seq[Double]
-                         ): Seq[Double] = {
-
-    val logger = LoggerFactory.getLogger(getClass)
-    val spark = rowMatrix.spark
-    val sc = spark.sparkContext
-
-    val startTime = System.nanoTime()
-
-    val vectorBroadcast: Broadcast[Seq[Double]] = sc.broadcast(vector)
-
-    val resultVectorRDD: RDD[(Int, Double)] = rowMatrix.rowRDD.mapPartitions(iter => {
-      val colValues = rowMatrix.colElems
-      val vecValues = vectorBroadcast.value
-      iter.map { case (rowIndex, rowValue) =>
-        val sum = colValues.iterator.zip(vecValues.iterator).map { case (colValue, vecValue) =>
-          rowMatrix.func(rowValue, colValue) * vecValue
-        }.sum
-        (rowIndex, sum)
-      }
-    }).reduceByKey(_ + _)
-
-    val resultVector: Seq[Double] = resultVectorRDD.sortByKey().values.collect()
-
-    val endTime = System.nanoTime()
-    val duration = (endTime - startTime) / 1e9
-    logger.info(f"[INFO] Mult-Dauer: $duration%.2f sec")
-
-    resultVector
-  }
-
-  //Matrix-Vektor-Mult, wobei das Ergbnis als Seq[Double] ausgegeben wird - kein outputPath, Ergebnis wird gespeichert
-  def rowMatrixVectorMult(
-                           rowMatrix: RowMatrix,
-                           vector: Seq[Double],
+                           vector: Array[Double],
                            outputPath: String
                          ): Unit = {
 
-    val logger = LoggerFactory.getLogger(getClass)
+    //val logger = LoggerFactory.getLogger(getClass)
+
     val spark = rowMatrix.spark
-    val sc = spark.sparkContext
+    import spark.implicits._
 
-    val startTime = System.nanoTime()
 
-    val vectorBroadcast: Broadcast[Seq[Double]] = sc.broadcast(vector)
+    //val startTime = System.nanoTime()
 
-    val resultVectorRDD: RDD[(Int, Double)] = rowMatrix.rowRDD.mapPartitions(iter => {
+    //Vector und Spalten auf alle Worker verteilen
+    val vectorBroadcast = spark.sparkContext.broadcast(vector)
+    val resultVector: Dataset[Double] = rowMatrix.rowDS.mapPartitions { partition =>
       val colValues = rowMatrix.colElems
       val vecValues = vectorBroadcast.value
-      iter.map { case (rowIndex, rowValue) =>
-        val sum = colValues.iterator.zip(vecValues.iterator).map { case (colValue, vecValue) =>
+      partition.map { row =>
+        val rowValue = row
+        colValues.zip(vecValues).map { case (colValue, vecValue) =>
           rowMatrix.func(rowValue, colValue) * vecValue
         }.sum
-        (rowIndex, sum)
       }
-    }).reduceByKey(_ + _)
+    }
 
+    //    resultVector.count() //Sicherstellen, das resultVector berechnet ist
+    //    val endTime = System.nanoTime()
+    //    val duration = (endTime - startTime) / 1e9
+    //    logger.info(f"[INFO] Mult-Dauer: $duration%.2f sec")
+
+    resultVector.show()
+    resultVector
+      .toDF("result")
+      .write
+      .csv(outputPath)
+  }
+
+
+  //Matrix-Vektor-Mult, wobei das Ergbnis als Array[Double] ausgegeben wird - kein outputPath, Ergebnis wird gespeichert
+  def rowMatrixVectorMult(
+                           rowMatrix: RowMatrix,
+                           vector: Array[Double],
+                         ): Array[Double] = {
+
+    val spark = rowMatrix.spark
     import spark.implicits._
-    resultVectorRDD.toDF("rowIndex", "result")
-      .write.option("header", "true").csv(outputPath)
 
-    val endTime = System.nanoTime()
-    val duration = (endTime - startTime) / 1e9
-    logger.info(f"[INFO] Mult-Dauer: $duration%.2f sec")
+    //Vector und Spalten auf alle Worker verteilen
+    val vectorBroadcast = spark.sparkContext.broadcast(vector.toArray)
+    val colBroadcast = spark.sparkContext.broadcast(rowMatrix.colElems.toArray)
+
+    val resultVector: Dataset[Double] = rowMatrix.rowDS
+      .mapPartitions { partition =>
+        partition.map { row =>
+          var sum = 0.0
+          for (i <- colBroadcast.value.indices) {
+            sum += rowMatrix.func(row, colBroadcast.value(i)) *
+              vectorBroadcast.value(i)
+          }
+          sum
+        }
+      }
+    resultVector.collect()
   }
 }

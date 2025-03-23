@@ -188,22 +188,21 @@ object Solve {
       import spark.implicits._
 
       val vectorBroadcast = sc.broadcast(vector.values)
-      val colElemsBroadcast = sc.broadcast(elems)
+      val colBroadcast = sc.broadcast(elems)
 
       //case class RowData(rowIndex: Int, rowValue: Triangle)
-      val rowDS = sc.parallelize(elems.zipWithIndex).map { case (rowValue, rowIndex) =>
-        RowData(rowIndex, rowValue)
-      }.toDS()
+      val rowDS: Dataset[Triangle] = elems.toSeq.toDS()
 
-      val resultVector: Dataset[Double] = rowDS.mapPartitions { partition =>
-        val colValues = colElemsBroadcast.value
-        val vecValues = vectorBroadcast.value
-        partition.map { row =>
-          val rowValue = row.rowValue
-          colValues.zip(vecValues).map { case (colValue, vecValue) =>
-            func(rowValue, colValue) * vecValue
-          }.sum
-        }
+      val resultVector: Dataset[Double] = rowDS
+        .mapPartitions { partition =>
+          partition.map { row =>
+            var sum = 0.0
+            for (i <- colBroadcast.value.indices) {
+              sum += func(row, colBroadcast.value(i)) *
+                vectorBroadcast.value(i)
+            }
+            sum
+          }
       }
 
       //Dataset[Double] -> RDD[DenseVector]
@@ -243,23 +242,23 @@ object Solve {
           import spark.implicits._
 
           val yValuesArray = y.flatMap(_.values).collect()
+
           val vectorBroadcast = sc.broadcast(yValuesArray)
-          val colElemsBroadcast = sc.broadcast(elems)
+          val colBroadcast = sc.broadcast(elems)
 
-          val rowDS = sc.parallelize(elems.zipWithIndex).map { case (rowValue, rowIndex) =>
-            RowData(rowIndex, rowValue)
-          }.toDS()
+          val rowDS: Dataset[Triangle] = elems.toSeq.toDS()
 
-          val resultVector: Dataset[Double] = rowDS.mapPartitions { partition =>
-            val colValues = colElemsBroadcast.value
-            val vecValues = vectorBroadcast.value
-            partition.map { row =>
-              val rowValue = row.rowValue
-              colValues.zip(vecValues).map { case (colValue, vecValue) =>
-                func(colValue, rowValue) * vecValue
-              }.sum
+          val resultVector: Dataset[Double] = rowDS
+            .mapPartitions { partition =>
+              partition.map { row =>
+                var sum = 0.0
+                for (i <- colBroadcast.value.indices) {
+                  sum += func(row, colBroadcast.value(i)) *
+                    vectorBroadcast.value(i)
+                }
+                sum
+              }
             }
-          }
 
 //          val count = resultVector.count()
 //          println(count)

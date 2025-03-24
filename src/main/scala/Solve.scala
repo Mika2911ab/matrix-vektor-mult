@@ -52,10 +52,24 @@ object Solve {
     val A = new TFOCSRowMatrix(Aelems, Afunc)
 
     //TFOCS
-    val (x, optimizationData) = TFOCS.optimize(new SmoothQuad(b), A, new ProxL1(lambda), x0, numIterations = MaxIterations)  //Standardwert für numIterations = 200 | MAXIMALE ANZAHL AN ITERATIONEN
-    logger.info(s"[INFO] [NUMMULT]: $numMult")
+    val (x, optimizationData) = TFOCS.optimize(new SmoothQuad(b), A, new ProxZero(), x0, numIterations = MaxIterations)  //Standardwert für numIterations = 200 | MAXIMALE ANZAHL AN ITERATIONEN
+    logger.info(s"[INFO] [NUMMULT] (1.LGS-Solver): $numMult")
+    val numNMult = nTimes.size
+    logger.info(s"[INFO] [NUMMULT - Normal Mults] (1.LGS-Solver): $numNMult")
+    val numTMult = tTimes.size
+    logger.info(s"[INFO] [NUMMULT - Transpo Mults] (1.LGS-Solver): $numTMult")
+
     val numIter = optimizationData.lossHistory.size
-    logger.info(s"[INFO] Anzahl Iterationen: $numIter")
+    logger.info(s"[INFO] Anzahl Iterationen (1.LGS-Solver): $numIter")
+
+    val totalMultTimes = applyTimes.sum
+    logger.info(s"[INFO] Total Time for Mults: $totalMultTimes")
+
+    val ntotalMultTimes = nTimes.sum
+    logger.info(s"[INFO] Total Time for Normal-Mults: $ntotalMultTimes")
+
+    val ttotalMultTimes = tTimes.sum
+    logger.info(s"[INFO] Total Time for Transpo-Mults: $ttotalMultTimes")
 
     (x, optimizationData)
   }
@@ -79,21 +93,21 @@ object Solve {
       import spark.implicits._
 
       val vectorBroadcast = sc.broadcast(vector.values)
+      val colBroadcast = sc.broadcast(elems)
 
-      val rowDS = sc.parallelize(elems.zipWithIndex).map { case (rowValue, rowIndex) =>
-        RowData(rowIndex, rowValue)
-      }.toDS()
+      val rowDS: Dataset[Triangle] = elems.toSeq.toDS()
 
-      val resultVector: Dataset[Double] = rowDS.mapPartitions { partition =>
-        val colValues = elems
-        val vecValues = vectorBroadcast.value
-        partition.map { row =>
-          val rowValue = row.rowValue
-          colValues.zip(vecValues).map { case (colValue, vecValue) =>
-            func(rowValue, colValue) * vecValue
-          }.sum
+      val resultVector: Dataset[Double] = rowDS
+        .mapPartitions { partition =>
+          partition.map { row =>
+            var sum = 0.0
+            for (i <- colBroadcast.value.indices) {
+              sum += func(row, colBroadcast.value(i)) *
+                vectorBroadcast.value(i)
+            }
+            sum
+          }
         }
-      }
 
       //Dataset[Double] -> RDD[DenseVector]
       val resultRDD = resultVector
@@ -108,6 +122,7 @@ object Solve {
       val duration = (endTime - startTime) / 1e9
       logger.info(f"[INFO] Apply-Dauer: $duration%.2f sec")
       applyTimes = applyTimes :+ duration
+      nTimes = nTimes :+ duration
 
       resultRDD
     }
@@ -130,22 +145,23 @@ object Solve {
           import spark.implicits._
 
           val yValuesArray = y.flatMap(_.values).collect()
+
           val vectorBroadcast = sc.broadcast(yValuesArray)
+          val colBroadcast = sc.broadcast(elems)
 
-          val rowDS = sc.parallelize(elems.zipWithIndex).map { case (rowValue, rowIndex) =>
-            RowData(rowIndex, rowValue)
-          }.toDS()
+          val rowDS: Dataset[Triangle] = elems.toSeq.toDS()
 
-          val resultVector: Dataset[Double] = rowDS.mapPartitions { partition =>
-            val colValues = elems
-            val vecValues = vectorBroadcast.value
-            partition.map { row =>
-              val rowValue = row.rowValue
-              colValues.zip(vecValues).map { case (colValue, vecValue) =>
-                func(colValue, rowValue) * vecValue
-              }.sum
+          val resultVector: Dataset[Double] = rowDS
+            .mapPartitions { partition =>
+              partition.map { row =>
+                var sum = 0.0
+                for (i <- colBroadcast.value.indices) {
+                  sum += func(row, colBroadcast.value(i)) *
+                    vectorBroadcast.value(i)
+                }
+                sum
+              }
             }
-          }
 
           //Dataset[Double] => DenseVector
           val resultDenseVector = new DenseVector(resultVector.collect())
@@ -156,6 +172,7 @@ object Solve {
           val duration = (endTime - startTime) / 1e9
           logger.info(f"[INFO] T.Apply-Dauer: $duration%.2f sec")
           applyTimes = applyTimes :+ duration
+          tTimes = tTimes :+ duration
 
           resultDenseVector
         }

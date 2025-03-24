@@ -14,8 +14,8 @@ dieser Arbeit eingegangen - die Matrix-Vektor-Multiplikation von impliziten Matr
 Die impliziten Matrizen wurder hier als Klasse \texttt{RowMatrix} implementiert. Ein Objekt der Klasse \texttt{RowMatrix} wird durch drei 
 Konstruktorparameter erstellt:
 \begin{itemize}
-    \item \texttt{rowElems}: Die Zeilenelemente der Interaktionsmatrix als \texttt{Seq[Triangle]}
-    \item \texttt{colElems}: Die Spaltenelemente der Interaktionsmatrix als \texttt{Seq[Triangle]}
+    \item \texttt{rowElems}: Die Zeilenelemente der Interaktionsmatrix als \texttt{Array[Triangle]}
+    \item \texttt{colElems}: Die Spaltenelemente der Interaktionsmatrix als \texttt{Array[Triangle]}
     \item \texttt{func}: Die Interaktionsfunktion der Interaktionsmatrix. \texttt{func} nimmt zwei Dreiecke als Input und gibt einen \texttt{Double}-Wert 
     als Output aus.
 \end{itemize}
@@ -28,7 +28,7 @@ zu verändern.
 Die Zeilenelemente \texttt{rowElems} werden nicht einfach als Liste, sondern als \texttt{Dataset[Triangle]} gespeichert.
 Es werden hier Datasets anstelle von RDDs oder DataFrames verwendet, da Datasets sowohl Typsicherheit, als auch eine optimierte Speicherstruktur bieten. 
 
-Eine \texttt{RowMatrix} speichert somit nur drei Dinge: Die Zeilenelemente als \\ \texttt{Dataset[Tirangle]}, die Spaltenelemente als \texttt{Seq[Triangle]}, und die Funktion \texttt{func}.
+Eine \texttt{RowMatrix} speichert somit nur drei Dinge: Die Zeilenelemente als \\ \texttt{Dataset[Tirangle]}, die Spaltenelemente als \texttt{Array[Triangle]}, und die Funktion \texttt{func}.
 Diese drei Information reichen um die gesamte Matrix abzuspeichern wie in \ref{sec:related:sec2} gezeigt. Die Werte werden somit nicht explizit gespeichert, wodurch die Speicherkosten,
 gerade für große Matrizen mit einer sinnvollen Funktion für \texttt{func}, stark reduziert werden.
 
@@ -45,7 +45,7 @@ kann das starken Einfluss auf die Performance haben, da die Werte erst beim abru
 \label{sec:system:sec2}
 %ToDo: Alles zu ARRAY!!! ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 In der Funktion \texttt{rowMatrixVectorMult} ist die Matrix-Vektor-Multiplikation für die impliziten Matrizen implementiert. Als Eingabe dient ein Objekt vom Typ \texttt{RowMatrix}
-und der Vektor als \texttt{Seq[Double]}. 
+und der Vektor als \texttt{Array[Double]}. 
 Der Codeabschnitt in \ref{lst:matrixmult} zeigt den zentralen Code zum bestimmen des Matrix-Vektor-Produkts. 
 
 Zuerst wird der Vektor und die Spalten-Elemente als Broadcast-Variablen auf alle Worker verteilt. 
@@ -112,7 +112,7 @@ Speicherverbrauch aus folgenden Bestandteilen zusammen:
 \begin{itemize}
   \item \texttt{rowDS}: Das Zeilen-Dataset speichert $n$ Objekte vom Typ Triangle ab. Folglich benötigt \texttt{rowDS} $n \cdot d$ Byte,
   wobei $d$ die Bytekosten für ein Objekt Triangle, oder ein anderes belibiges Objekt sind. 
-  \item \texttt{colBroadcast}: Die Spaltenelemente liegen als Seq[Triangle] in der Broadcast-Variable \texttt{colBroadcast}. Diese Sequenz
+  \item \texttt{colBroadcast}: Die Spaltenelemente liegen als Array[Triangle] in der Broadcast-Variable \texttt{colBroadcast}. Dieses Array
   besteht aus $m$ Dreicken, wodurch $m \cdot d$ Speicher benötigt wird. Da es sich um eine Broadcastvariable handelt, enstehen diese 
   Speicherkosten für alle Worker.
   \item \texttt{vectorBroadcast}: Der Vektor besteht aus $m$ Double-Werten und benötigt somit $m \cdot 8$ Byte. Als Broadcastvariable
@@ -153,9 +153,9 @@ zu implementieren, welche in \ref{eq:2.3} und \ref{eq:2.4} definiert wurden.
 Diese Funktionen benötigen als Eingabe ein Dreieckspaar $(\tau_i, \tau_j)$. 
 Die Dreiecke werden als case class über die drei Eckpunkte $x,y,z$ implementiert, wobei die Punkte als Arrays mit jeweils drei Doublewerten als Koordinaten abgespeichert werden.
 Zusätzlich zu den Dreiecken benötigen die Interaktionsfunktion das Zentrum der Dreiecke $\xi$ und den nach außen zeigenden normierten Normalenvektor $\hat{n}$ der Dreiecke. 
-Außerdem wird für eine spätere Berechnung die Distanz zum Ursprung benötigt.
+Außerdem wird für eine spätere Berechnung die Distanz zum Ursprung benötigt. Um die Dreiecke eindeutig identifizieren zu können, wird jedem Dreieck ein eindeutiger Index zugeordnet.
 Alle diese Informationen werden beim einlesen der Dreiecke berechnet und in der Dreicksklasse gespeichert. 
-Ein Dreieck speichert somit fünf Koordinaten als Array[Double] ($x$,$y$,$z$,$\hat{n}$,$\xi$) und ein Double (Distanz zum Ursprung).
+Ein Dreieck speichert somit fünf Koordinaten als Array[Double] ($x$,$y$,$z$,$\hat{n}$,$\xi$), ein Double (Distanz zum Ursprung) und ein Integer (Index).
 Durch das zusätzliche abspeichern dieser Informationen erhöht sich der zwar den benötigte Speicher, allerdings wird vermieden, dass die Werte wiederholt innerhalb der Interaktionsfunktionen
 berechnet werden. Gerade wenn die Matrix wiederholt in einer Multiplikation verwendet wird, macht es mehr Sinn die Werte einmalig zu bestimmen und in der Dreiecksklasse abzuspeichern.
 Zudem steigen die Speicherkosten dabei nur linear an.
@@ -203,14 +203,14 @@ In [refAufRMSEResults] werden die RMSEs eines Testsystems für alle Funktionen a
 Zum Berechnen der Potentiale $\hat{u}_{mol}$ und $\hat{q}_{mol}$ werden zusätzlich zu den Dreiecken auch die Ladungen sowie die Parameter $\varepsilon_\Omega$ und $\varepsilon_\Sigma$
 als Eingabe benötigt. Alle diese Informationen werden, genauso wie in NESSie in einem Objekt der Klasse \texttt{Model} gespeichert. Ein Objekt vom Typ Model enthält also die folgenden Dinge:
 \begin{itemize}
-  \item \texttt{elements}: Die Obenflächendreicke, gespeichert als \texttt{Seq[Triangle]}.
-  \item \texttt{charges}: Die Ladungen, gespeichert als \texttt{Seq[Charge]}. Ein Objekt Charge speichert dabei die Position $r$ und die dimensionslose Ladung $\zeta$. 
+  \item \texttt{elements}: Die Obenflächendreicke, gespeichert als \texttt{Array[Triangle]}.
+  \item \texttt{charges}: Die Ladungen, gespeichert als \texttt{Array[Charge]}. Ein Objekt Charge speichert dabei die Position $r$ und die dimensionslose Ladung $\zeta$. 
   Die Ladungen werden als .pqr-Datei eingelesen. 
   \item \texttt{params}: Die Parameter als Objekt \texttt{Params}, welches die vier Parameter $\varepsilon_\Omega$, $\varepsilon_\Sigma$, $\varepsilon_{\infty}$ und $\gamma$ 
   als Double speichert. Für die Berechnung von $\hat{u}_{mol}$ und $\hat{q}_{mol}$ werden nur die Parameter $\varepsilon_\Omega$ und $\varepsilon_\Sigma$ verwendet.
 \end{itemize}
 Ein Model dient nun zur Eingabe, um die Berechnungen für $\hat{u}_{mol}$ und $\hat{q}_{mol}$ durchzuführen. Zur Berechnung werden die in \ref{eq:2.5} und \ref{eq:2.6} definierten Formeln
-verwendet. Die Vektoren für $\hat{u}_{mol}$ und $\hat{q}_{mol}$ werden als \texttt{Seq[Double]} gespeichert und können somit später als Vektor einer Matrix-Vektor-Multiplikation übergeben
+verwendet. Die Vektoren für $\hat{u}_{mol}$ und $\hat{q}_{mol}$ werden als \texttt{Array[Double]} gespeichert und können somit später als Vektor einer Matrix-Vektor-Multiplikation übergeben
 werden.
 
 Um die Ergebnisse auf ihre Korrektheit zu überprüfen wurde hier ebenfalls der RMSE zwischen den Scala und Julia Ergebnissen bestimmt [refAufRMSEResults].
@@ -237,51 +237,168 @@ Um den Vektor $b$ zu bestimmen werden für das Model die Interaktionsmatrizen $\
 Als nächstes werden die Matrix-Vektor-Multiplikationen für $\mathcal{K} \cdot \hat{u}_{mol}$ und $\mathcal{V} \cdot \hat{q}_{mol}$ durchgeführt. Danach werden die Faktoren auf die jeweiligen 
 Vektoren angewendet und die resultierenden Terme entsprechend subtrahiert.
 
-Das Ergebnis dieser Berechnungen ist der Vektor $b$ als \texttt{Seq[Double]}, welcher ebenfalls auf Korrektheit überprüft wurde [refAufRMSEResults].
+Das Ergebnis dieser Berechnungen ist der Vektor $b$ als \texttt{Array[Double]}, welcher ebenfalls auf Korrektheit überprüft wurde [refAufRMSEResults].
 %ToDo: Ref auf RMSE Results!
 
 
-%Weiter gehts mit der Erklärung von A!
+
+Die Interaktionsmatrix $\mathcal{A}$ für $A$ wird wie in \ref{eq:2.7} gezeigt durch folgenden Interaktionsfunktion definiert: 
+\begin{equation}
+  \label{eq:3.3}
+  (A)_{ij} 
+  = \left\{ \frac{1}{2} \left( 1 + \frac{\varepsilon_\Omega}{\varepsilon_\Sigma} \right) \mathcal{I} 
+  + \left( \frac{\varepsilon_\Omega}{\varepsilon_\Sigma} - 1 \right) \mathcal{K} \right\},
+\end{equation}
+In \ref{lst:3.2} ist der Code gezeigt, welcher zum erstellen der Interaktionsmatrix für $A$ genutzt wurde.
+Die Matrixelemente von $A$ werden hier durch die Funktion \texttt{Afunc} bestimmt, welche die in \ref{eq:3.3} und \ref{eq:2.7} definierte Interaktionsfunktion implementiert.
+Diese besteht unter anderem aus zwei anderen Interaktionsfunktionen $I$ und $K$, bzw. $\mathcal{I}$ und $\mathcal{K}$, welche als Teilfunktionen in \texttt{Afunc} aufgerufen werden.
+
+Die erste Teilfunktion \texttt{LHSfunc} implementiert die Einheitsmatrix $\mathcal{I}$, indem überprüft wird ob die beiden Dreiecke identisch sind. Um zu vermeiden, dass dafür alle
+Eckpunkte verglichen werden, wird nur der Index der Dreiecke verglichen, welcher die Dreiecke eindeutig identifiziert. Das klappt hier nur, da Zeilen- und Spaltenelemente identisch sind.
+Für gleiche Dreiecke wird der Wert $1 + \varepsilon_\Omega / \varepsilon_\Sigma$ zurückgegeben, sonst 0. Die Interaktionsfunktion in \texttt{LHS} ist mathematisch also wie folgt definiert:
+\begin{equation}
+  (L)_{ij}  =
+  \begin{cases}
+      1 + \frac{\varepsilon_\Omega}{\varepsilon_\Sigma}, & \text{wenn } i = j, \\
+      0, & \text{sonst.}
+  \end{cases}
+\end{equation}
 
 
+\clearpage
+\begin{lstlisting}[caption={Matrix A des ersten LGS als Interaktionsmatrix}, label={lst:3.2}, basicstyle=\footnotesize, mathescape]
+def matrixA(model: Model): RowMatrix = {
+  val elements = model.elements
+  val params = model.params
+  def Afunc(t1: Triangle, t2: Triangle): Double = {
+    2*Pi * LHSfunc(t1,t2) + RHSfunc(t1,t2)
+  }
+  def LHSfunc(t1: Triangle, t2: Triangle): Double = {
+    if (t1.index == t2.index) { 1.0 + (params.$\varepsilon\Omega$/params.$\varepsilon\Sigma$) }
+    else { 0.0 }
+  }
+  def RHSfunc(t1: Triangle, t2: Triangle): Double = {
+    ((params.$\varepsilon\Omega$/params.$\varepsilon\Sigma$) - 1) * Kfun.Kfun(t1, t2)
+  }
+  new RowMatrix(elements, elements, Afunc)
+}
+\end{lstlisting}
+  
+
+Für die zweite Teilfunktion \texttt{RHSfunc} wird nun die Interaktionsfunktion von $K$ aufgerufen, und das Ergebnis dieser Funktion mit 
+$((\varepsilon\Omega$/$\varepsilon\Sigma) - 1)$ multipliziert.
+In \texttt{Afunc} werden nun die Werte für beide Teilfunktionen bestimmt und miteinander verrechnet.
+
+Ein alternativer in NESSie verwendeter Ansatz wäre es, den linken Teil des Gleichungssystems wie folgt aufzustellen:
+\begin{equation} 
+  \label{eq:3.5}
+  \frac{1}{2} \left( 1 + \frac{\varepsilon_\Omega}{\varepsilon_\Sigma} \right) \hat{u} + \left( \frac{\varepsilon_\Omega}{\varepsilon_\Sigma} - 1 \right) K \hat{u} 
+\end{equation}
+\cite{3}. Dieser Ansatz ist mathematisch identisch zu dem hier genutzen Verfahren. 
+Durch das Verwendung von Gleichung \label{eq:3.3} konnte die Interaktionsmatrix $\mathcal{A}$ allerdings direkt in die bestehende Matrixklasse integriert werden, ohne das eine extra
+Matrix-Vektor-Multiplikation für $\mathcal{A}$ implementiert werden muss.
+Eine Implementierung mit Gleichung \ref{eq:3.5} wäre auch möglich, dafür müsste aber wie in NESSie eine extra Matrixklasse für $\mathcal{A}$ angelegt werden, sowie eine Matrix-Vektor-Multiplikation
+für $\mathcal{A}$.
+
+Da nun für Gleichung \ref{eq:3.3} $A$ und $b$ implementiert sind, lässt sich das erste Gleichungssystem nun lösen. Wie in \ref{sec:related:sec3} erläutert, wird dafür ein matrixfreier
+Solver, in diesem Fall TFOCS verwendet. Dieser liefert dann den Vektor $\hat{u}$, welcher zum aufstellen des zweiten Gleichungssystems \ref{eq:2.2} benötigt wird.
+
+Die Komponenten des zweiten Gleichungssystems lassen sich deutlich simpler aufstellen. $A$ entspricht hier $V$. Für $V$ ist bereits die Interaktionsfunktion für $\mathcal{V}$ implementiert,
+welche sich für $\mathcal{A}$ verwenden lässt. Für $b$ wird eine Matrix-Vektor-Multiplikation mit $\mathcal{K}$ und $\hat{u}$ durchgeführt. Das Produkt wird dann mit dem Term 
+$\frac{1}{2} \hat{u}$ addiert. 
+
+Nun lassen sich auch die Bestandteile des zweiten Gleichungssystems an einen matrixfreien Solver übergeben, der jetzt den Vektor $\hat{q}$ ausgibt.
+Die Vektoren $\hat{u}$ und $\hat{q}$ werden für den letzten Schritt, das Postprocessing, benötigt.
+%ToDO: Nochmal kontrolllesen (Gilt eigentlich für alles)
+%ToDO: Wann Normal A,K,V wann \mathcal ??
+%ToDO: Irgendwo einbauen, dass alls mit 4/Pi (oder 8??, weiß nicht) geprefaktort wird.
+
+\subsection{Postprocessing}
+Die genaue Implementierung des Postprocessings ist für diese Arbeit nicht von besonderer Bedeutung. 
+Es werden die Werte $\phi_{\Omega}$ und $\phi_{\Sigma}$ auf die gleicher Art wie in NESSie implementiert. 
+Diese Werte können dabei helfen zu prüfen, wie gut bzw. biologisch korrekt die Vektoren $\hat{u}$ und $\hat{q}$ sind. 
+Für Genaueres siehe \cite{3}.
+%Hier auch NESSIe-Quellcode citen
 
 
-\noindent\textbf{Wie wurde das restliche Juliaprojekt in Spark/Scala umgeschrieben: \\
-Inputs:}
+%Implementierung von $\phi_{\Omega}$ und $\phi_{\Sigma}$ (elektrostatische Potentiale)
 
-
-\noindent\textbf{Gleichungssysteme}
-\begin{itemize}
-    \item Aufstellen des ersten Gleichungssystems
-    \item Dazu alles miteinander verbinden
-    \item Durch Solver u bestimmen lassen
-    \item Zweites LGS aufstellen
-    \item Durch Solver q bestimmen
-\end{itemize}
-
-\noindent\textbf{Postprocessing}
-\begin{itemize}
-    \item Implementierung von $\phi_{\Omega}$ und $\phi_{\Sigma}$ (elektrostatische Potentiale)
-\end{itemize}
-
-
-\colorbox{yellow}{Wie stark soll ich auf den Code eingehen? Soll ich z.B. meine Dreiecksklasse erklären?} \\
-\colorbox{yellow}{Muss ich erklären was der RMSE ist und wie man ihn bestimmt?} \\
-\colorbox{yellow}{\textbf{IDENTITÄTSMATRIX} noch richtig implementieren??} \\
 
 
 
 \section{Anbindung an den TFOC-Solver}
 \label{sec:system:sec4}
+
+Als matrixfreier Solver zum lösen der Gleichungssysteme wurde sich für TFOCS entschieden. Wie die späteren Ergebnisse zeigen werden, ist TFOCS im Vergleich
+zum im NESSie verwendeten GRMES-Solver, weniger effizient. 
+TFOCS dient hier also nur als Platzhalter für einen effizienteren Solver wie GRMES. Dieser Abschnitt zeigt, wie die Matrix-Vektor-Multipliaktion an TFOCS
+angebunden wurde und somit auch, wie eine Anbindung an andere Solver ablaufen könnte.
+
+Wie bereits in \ref{sec:related:sec9} beschrieben wird der der TFOC-Solver wie folgt aufgerufen: 
+\begin{center}
+  \small   \texttt{TFOCS.optimize(SmoothQuad(b), LinopMatrix(A), ProxZero(), x0)}
+\end{center}
+\texttt{LinopMatrix(A)} ist das Matrixobjekt, in dem die Matrix standardmäßig  explizit abgespeichert wird. Es ist also nötig \texttt{LinopMatrix} durch eine neue Matrixklasse
+zu ersetzten, welche zwar gleich aufgebaut ist, aber mit einer impliziten Darstellung arbeitet. 
+In \ref{lst:3.3} wird die grobe Struktur von \texttt{LinopMatrix} gezeigt. Die neue Matrixklasse (\text{TFOCSRowMatrix}) muss somit zwei Funktionen implementieren:
 \begin{itemize}
-    \item Der Solver verwendet eine eigene Klasse LinopMatrix
-    \item LinopMatrix hat die Operationen: apply und t.apply
-    \item LinopMatrix kann implizit funktionieren (es ist niemals eine explizite Matrix gefordert)
-    \item Neue Matrix mit meiner Matrix-Vektor-Mult in apply und t.apply
-    \item für t.apply (Transponierte Matrix-Vektor-Mult) werden die func inputs einfach vertauscht
+  \item \texttt{apply}: Die Matrix-Vektor-Multipliaktion. Eingabe ist ein DenseVector, welcher die den Vektor in \texttt{values} als Array[Double] speichert.
+  Ausgabe ist ein RDD[DenseVector], also ein als RDD verteilter DenseVector.
+  \item \texttt{t}: Die transponierte Matrix. Ein neues Matrixobjekt, für welche ebenfalls eine Matrix-Vektor-Multiplikation implementiert werden muss.
+  Für die transponierte Matrix sind die Typen RDD[DenseVector] und DenseVector vertauscht, bedeutet das die Eingabe in die Multipliaktion ein RDD[DenseVector] und
+  die Ausgabe ein DenseVector ist.
 \end{itemize}
 
 
-\section{Conclusion}
-\label{sec:system:conclusion}
-Gegen Ende machen \\
+Um die in \ref{sec:system:sec2} vorgestellte Matrix-Vektor-Multiplikation in das apply der neuen Matrixklasse (\text{TFOCSRowMatrix}) einzubauen, 
+ist es im Grunde nur nötig die Ein- und Ausgabetypen anzupassen. Die Spalten- und Zeilenelemente werden weiterhin als Array[Double] in die neue Matrixklasse übergeben.
+
+\clearpage
+\begin{lstlisting}[caption={LinopMatrix}, label={lst:3.3}, basicstyle=\footnotesize, mathescape]
+  class LinopMatrix(matrix: DMatrix) 
+  extends LinearOperator[DenseVector, RDD[DenseVector]] {
+    override def apply(x: DenseVector): RDD[DenseVector] = 
+      ... 
+    override def t: LinearOperator[RDD[DenseVector], DenseVector] =
+      ... 
+  }
+\end{lstlisting}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.8\textwidth]{Bild1.png}
+  \caption{Übersicht der Matrix-Vektor-Multiplikation in \texttt{TFOCSRowMatrix}.}
+  \label{fig:matrix_mult}
+\end{figure}
+
+
+
+
+Der Vektor muss nun als DenseVector in apply übergeben werden, allerdings speichert DenseVector.values die Vektorelemente bereits als Array[Double], 
+welches wie in der üblichen Matrix-Vektor-Multiplikation verwendet werden kann. 
+Die Ausgabe der Multiplikation ist ein Dataset[Double], liegt also verteilt vor. 
+Dieses muss dann nur noch in ein RDD umgewandelt werden während die Double-Werte in ein DenseVector gespeichert werden.
+Somit es auch nicht nötig die Werte hier durch \texttt{collect} oder ähnliches zu sammeln, da die Multiplikation den Ergebnisvektor bereits verteilt ausgibt.
+Der Prozess der Typenmumwandlungen sowie der Aufruf der Matrix-Vektor-Multiplikation sind in Abbildung \ref{fig:matrix_mult} veranschaulicht.
+
+Die Implementierung für die apply-Funktion der transponierten Matrix läuft sehr ähnlich ab und wird ebenfalls in Abbildung \ref{fig:matrix_mult} dargestellt.
+Hierbei ensteht allerdings das Problem, dass die Ausgabe ein DenseVector sein muss, wodurch die Werte zwangsweise durch collect gesammelt werden müssen.
+Dies lässt sich aufgrund der Struktur des Solvers nicht vermeiden. 
+
+Um die Matrixelemente für die transponierte Matrix durch die Interaktionsfunktion zu bestimmen wird ausgenutzt, dass folgendes für jede transponierte Matrix $A^T$ gilt:
+\begin{equation}
+  (A^T)_{ij} = A_{ji}
+\end{equation}
+Da die ursprüngliche Matrix $A$ durch die Interaktionsfunktion $f(x,y)$ beschrieben wird, kann die transponierte Matrix $A^T$ durch eine Interaktionsfunktionunktion definiert werden, 
+in welcher die Eingabeparameter vertauscht sind:
+\begin{equation}
+  f^T(y,x) = f(x,y)
+\end{equation}
+Daraus folgt, dass es nicht nötig ist für die transponierte Interaktionsmatrix eine neue Interaktionsfunktion zu definieren. Es reicht, wenn die ursprüngliche Interaktionsmatrix mit
+vertauschten Eingabeparametern genutzt wird.
+
+Die neu enstandene Matrixklasse \texttt{TFOCSRowMatrix} ist mit dem TFOC-Solver kompatibel, nutzt die in \ref{sec:system:sec2} erläuterte Matrix-Vektor-Multiplikation und speichert somit
+die Matrixelemente nur implizit ab. TFOCS interagiert nur durch \texttt{apply} und \texttt{t.apply} mit der Matrix, wodruch die Matrix niemals vollständig im Speicher liegt.
+ 
+
+%ToDo: Anpassungen für das erste LGS erwähnen?

@@ -20,18 +20,14 @@ object Local {
       //0.5 * LHSfunc(t1, t2) + RHSfunc(t1,t2)
     }
 
-    //Wichtig:  Für mein I nehme ich an, dass kein Dreieck doppelt vorliegt, da ich durch (t1 == t2) teste ob der Wert 1
-    //          oder 0 sein muss. Sollte es exakt das gleiche Dreieck mehrmals geben (sinnlos) ist es keine
-    //          Identitätsmatrix.
-    //ToDo: Identitätsmatrix als eigene Klasse (mit fester Funktion)
-
     //(1 + εΩ/εΣ) * I
     def LHSfunc(
                t1: Triangle,
                t2: Triangle
                ): Double = {
       //if (t1 == t2){
-      if (t1.x.sameElements(t2.x) && t1.y.sameElements(t2.y) && t1.z.sameElements(t2.z)) {
+      //if (t1.x.sameElements(t2.x) && t1.y.sameElements(t2.y) && t1.z.sameElements(t2.z)) {
+      if (t1.index == t2.index) {
         1.0 + (params.εΩ/params.εΣ)
       } else {
         0.0

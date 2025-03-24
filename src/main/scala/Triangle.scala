@@ -10,7 +10,8 @@ case class Triangle(
                      z: Array[Double],
                      nVector: Array[Double],
                      xi: Array[Double],
-                     distorig: Double
+                     distorig: Double,
+                     index: Int
                    ) {
   override def toString: String = {
     s"Triangle(\n  x = ${x.mkString("[", ", ", "]")},\n  y = ${y.mkString("[", ", ", "]")},\n  z = ${z.mkString("[", ", ", "]")},\n  nVector = ${nVector.mkString("[", ", ", "]")},\n  xi = ${xi.mkString("[", ", ", "]")},\n  distorig = $distorig\n)"
@@ -121,10 +122,12 @@ object BinarySTLParser {
       //distorig
       val distorig = TriangleProps.distorig(vertex1, vertex2, vertex3)
 
-      Triangle(vertex1, vertex2, vertex3, nVec, xi, distorig)
+      Triangle(vertex1, vertex2, vertex3, nVec, xi, distorig, 0) //Die 0 nur temporärr
     }
-
-    triangles.toArray
+    //Indexe hinzufügen
+    triangles.zipWithIndex.map { case (triangle, i) =>
+      triangle.copy(index = i + 1)
+    }.toArray
   }
 
   def main(args: Array[String]): Unit = {
@@ -136,45 +139,45 @@ object BinarySTLParser {
   }
 }
 
-object OFFParser {
-  def readOFF(filePath: String): Array[Triangle] = {
-    val lines = Source.fromFile(filePath).getLines().toList
-
-    val Array(numVertices, numFaces, _) = lines(1).split(" ").map(_.toInt)
-
-    val vertices = lines.slice(2, 2 + numVertices).map { line =>
-      line.trim.split("\\s+").map(_.toDouble)
-    }
-
-    val triangles = lines.slice(2 + numVertices, 2 + numVertices + numFaces).flatMap { line =>
-      val parts = line.trim.split("\\s+").map(_.toInt)
-      val numPoints = parts(0)
-
-      if (numPoints == 3) {
-        val indices = parts.slice(1, 4)
-        val v1 = vertices(indices(0))
-        val v2 = vertices(indices(1))
-        val v3 = vertices(indices(2))
-
-        val nVec = TriangleProps.nVec(v1, v2, v3)
-        val xi = TriangleProps.xi(v1, v2, v3)
-        val distorig = TriangleProps.distorig(v1, v2, v3)
-
-        Some(Triangle(v1, v2, v3, nVec, xi, distorig))
-      } else {
-        None
-      }
-    }
-
-    triangles.toArray
-  }
-  def main(args: Array[String]): Unit = {
-    //testen
-    val filePath = "C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\Data\\born\\ca.off"
-    val triangles = readOFF(filePath)
-
-    println(s"Num-Triangles: ${triangles.length}")
-    triangles.take(5).foreach(println)
-  }
-}
+//object OFFParser {
+//  def readOFF(filePath: String): Array[Triangle] = {
+//    val lines = Source.fromFile(filePath).getLines().toList
+//
+//    val Array(numVertices, numFaces, _) = lines(1).split(" ").map(_.toInt)
+//
+//    val vertices = lines.slice(2, 2 + numVertices).map { line =>
+//      line.trim.split("\\s+").map(_.toDouble)
+//    }
+//
+//    val triangles = lines.slice(2 + numVertices, 2 + numVertices + numFaces).flatMap { line =>
+//      val parts = line.trim.split("\\s+").map(_.toInt)
+//      val numPoints = parts(0)
+//
+//      if (numPoints == 3) {
+//        val indices = parts.slice(1, 4)
+//        val v1 = vertices(indices(0))
+//        val v2 = vertices(indices(1))
+//        val v3 = vertices(indices(2))
+//
+//        val nVec = TriangleProps.nVec(v1, v2, v3)
+//        val xi = TriangleProps.xi(v1, v2, v3)
+//        val distorig = TriangleProps.distorig(v1, v2, v3)
+//
+//        Some(Triangle(v1, v2, v3, nVec, xi, distorig))
+//      } else {
+//        None
+//      }
+//    }
+//
+//    triangles.toArray
+//  }
+//  def main(args: Array[String]): Unit = {
+//    //testen
+//    val filePath = "C:\\Users\\mikae\\OneDrive\\Desktop\\Bachelorarbeit\\Data\\born\\ca.off"
+//    val triangles = readOFF(filePath)
+//
+//    println(s"Num-Triangles: ${triangles.length}")
+//    triangles.take(5).foreach(println)
+//  }
+//}
 

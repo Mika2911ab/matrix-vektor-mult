@@ -147,7 +147,7 @@ Protein-Elektrostatik in Scala implementiert wurde. Da diese Implementierung sta
 auch auf die Unterschiede zwischen den beiden Projekten eingegangen.
 
 \subsection{Interaktionsmatrizen von $\mathcal{V}$ und $\mathcal{K}$}
-
+\label{sec:system:sec3.1}
 Um die Gleichungssysteme in \ref{eq:2.1} und \ref{eq:2.2} aufzustellen ist es zunächst nötig die Interaktionsfunktionen für $\mathcal{V}$ und $\mathcal{K}$
 zu implementieren, welche in \ref{eq:2.3} und \ref{eq:2.4} definiert wurden. 
 Diese Funktionen benötigen als Eingabe ein Dreieckspaar $(\tau_i, \tau_j)$. 
@@ -185,13 +185,8 @@ Eine effizientere Implementierung von $\arcsin$ wie in Julia, würde dahier die 
 
 
 Um zu überprüfen ob die Funktionen für $\mathcal{V}$ und $\mathcal{K}$ korrekt implementiert wurden, wurde der $RMSE$ werden. 
-Dabei wurde, sowohl in diesem Projekt als auch in NESSie, für ein Testsystem eine Matrix-Vektor-Multiplikation mit einem Vektor bestehend aus Einsen durchgeführt. 
-Die Ähnlichkeit der Scala/Spark- und NESSie-Ergebnisvektoren wurde anhand des RMSEs bestimmt.
-Der $Root Mean Square Error$ (RMSE) ist ein Maß für den durchschnittlichen quadratischen Fehler zwischen zwei Vektoren und wird wie folgt berechnet:
-\begin{equation}
-  RMSE = \sqrt{\sum_{i=1}^{n} \frac{(\hat{y}_i - y_i)^2}{n}}
-\end{equation}
-In [refAufRMSEResults] werden die RMSEs eines Testsystems für alle Funktionen aufgelistet.
+Genaueraus dazu findet sich in den Ergebnisse in \ref{sec:concepts:RMSE}
+
 %ToDo: RMSE lieber am Anfang oder Ende als extra Subsection? Macht vllt mehr Sinn.
 
 
@@ -213,9 +208,7 @@ Ein Model dient nun zur Eingabe, um die Berechnungen für $\hat{u}_{mol}$ und $\
 verwendet. Die Vektoren für $\hat{u}_{mol}$ und $\hat{q}_{mol}$ werden als \texttt{Array[Double]} gespeichert und können somit später als Vektor einer Matrix-Vektor-Multiplikation übergeben
 werden.
 
-Um die Ergebnisse auf ihre Korrektheit zu überprüfen wurde hier ebenfalls der RMSE zwischen den Scala und Julia Ergebnissen bestimmt [refAufRMSEResults].
-%ToDo: Ref auf RMSE Results!
-
+Um die Ergebnisse auf ihre Korrektheit zu überprüfen wurde hier ebenfalls der RMSE zwischen den Scala und Julia Ergebnissen bestimmt [sec:concepts:RMSE].
 
 
 
@@ -237,9 +230,7 @@ Um den Vektor $b$ zu bestimmen werden für das Model die Interaktionsmatrizen $\
 Als nächstes werden die Matrix-Vektor-Multiplikationen für $\mathcal{K} \cdot \hat{u}_{mol}$ und $\mathcal{V} \cdot \hat{q}_{mol}$ durchgeführt. Danach werden die Faktoren auf die jeweiligen 
 Vektoren angewendet und die resultierenden Terme entsprechend subtrahiert.
 
-Das Ergebnis dieser Berechnungen ist der Vektor $b$ als \texttt{Array[Double]}, welcher ebenfalls auf Korrektheit überprüft wurde [refAufRMSEResults].
-%ToDo: Ref auf RMSE Results!
-
+Das Ergebnis dieser Berechnungen ist der Vektor $b$ als \texttt{Array[Double]}, welcher ebenfalls auf Korrektheit überprüft wurde [sec:concepts:RMSE].
 
 
 Die Interaktionsmatrix $\mathcal{A}$ für $A$ wird wie in \ref{eq:2.7} gezeigt durch folgenden Interaktionsfunktion definiert: 

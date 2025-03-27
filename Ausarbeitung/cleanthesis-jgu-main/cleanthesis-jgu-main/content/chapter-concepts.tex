@@ -1,5 +1,218 @@
 % !TEX root = ../my-thesis.tex
 %
-\chapter{Auswertung}
+\chapter{Ergebnisse}
 \label{sec:concepts}
+In diesem Kapitel wird die Performance der implementierten Methoden vorgestellt. Dabei wird ein besonderes Augenmerk auf die Laufzeit und den Speicherverbrauch gelegt.
+Zudem wird der Einfluss der langsamen Arcsin-Berechnung erläutert und die Korrektheit der Berechnungen anhand der RMSEs dargestellt.    
 
+
+\section{Arcsin-Benchmark}
+Wie bereits in \ref{sec:system:sec3.1} beschrieben stellte sich heraus, dass die Berechnung von $arcsin$, zum bestimmen eines Matrix-Vektor-Produkts
+mit den Interaktionsmatrizen $\mathcal{V}$ und $\mathcal{K}$, einen großen Teil der Laufzeit ausmacht.
+Tabelle \ref{tab:vergleich_laufzeiten} zeigt den genauen Laufzeitunterschied zwischen den $arcsin$-Berechnungen von scala.math, FastMath und der Berechnung in Julia.
+Lst. \ref{lst:asinPseudo} stellt in Pseudocode wie dar, die Werte in Tab. \ref{tab:vergleich_laufzeiten} bestimmt wurden.
+Zum bestimmen der durchschnittlichen Gesamtlaufzeiten wurde eine Array mit eine Millionen zufälligen Werten zwischen $-1$ und $1$ genutzt, da dies der Wertebereich von $arcsin$ ist.
+Für alle Werte in diesem Array wurde 10-mal der $arcsin$ berechnet und die durchschnittliche Laufzeit der 10 Berechnungen bestimmt. Das wurde 6-mal wiederholt.
+Die in Tab. \ref{tab:vergleich_laufzeiten} gezeigten durchschnittlichen Gesamtlaufzeiten entsprechen also der durchschnittlichen Zeit von 10 Berechnungen in denen jeweils eine Millionen mal
+$arcsin$ aufgerufen wurde. 
+
+Diese Vorgehensweise wurde gewählt, um eine möglichst vergleichsbare Bewertung der $arcsin$-Performance zu ermöglichen. Durch die Verwendung einer großen Stichprobe von zufälligen
+Werten wird sichergestellt, dass nahzu alle möglichen Eingabewerte gleichmäßig berücksichtigt werden. Die zehnfache Wiederholung der Berechnung mit neuen Werten reduziert die
+zufällige Schwankungen, welche durch die sechsfache Durchführung der gesammten Berechnung noch weiter minimiert wird.
+
+Die Ergebnisse zeigen nun, dass die $arcsin$-Berechnung in scala.math etwa 15-mal langsamer ist, als die Berechnung in Julia, welche in NESSie verwendet wird.
+Es wurden mehrere Alternativen zu scala.math getestet, wobei sich FastMath aus Apache Commons Math als performanteste Alterantive herausgestellt hat. FastMath.asin ist den Tests etwa 
+dreimal schneller als scala.math. Um sicherzustellen, dass die Ergebnisse die FastMath liefert nicht zu ungenau sind, wurde der RMSE zwischen scala.math und FastMath für eine Million 
+zufällige Werte berechnet.
+
+\clearpage
+\begin{table}[h]
+    \centering
+    \small
+    \setlength{\tabcolsep}{6pt}
+    \begin{tabular}{lccc}
+        \toprule
+        & \textbf{scala.math} & \textbf{FastMath} & \textbf{Julia} \\
+        \midrule
+        Durchschnittliche                 & 371 ms & 100 ms & 22 ms \\
+        Gesamtlaufzeiten                  & 395 ms & 114 ms & 26 ms \\
+                                          & 385 ms & 148 ms & 22 ms \\
+                                          & 364 ms & 138 ms & 20 ms \\
+                                          & 353 ms & 114 ms & 26 ms \\
+                                          & 355 ms & 103 ms & 21 ms \\
+        \bottomrule
+    \end{tabular}
+    \caption{Vergleich der durchschnittlichen $arcsin$-Laufzeiten von scala.math, \\FastMath und Julia}
+    \label{tab:vergleich_laufzeiten}
+\end{table}
+
+
+\begin{lstlisting}[caption={Pseudocode des $arcsin$-Benchmarks}, label={lst:asinPseudo}, basicstyle=\footnotesize]
+numIter = 1000000
+times = Seq()
+for (i<-0 until 10) do:
+    values = Array.fill(numIter)(randomValue[-1.0,1.0]) 
+    startTime = time()
+    for (i<-0 until numIter) do:
+        asin(values(i))
+    endTime = time()
+    times += (endTime - startTime)
+avgDurration = times.sum / 10
+\end{lstlisting}
+
+\begin{table}[h]
+    \centering
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{lcccccc}
+        \toprule
+        \textbf{Matrix-} & \multicolumn{2}{c}{\textbf{Mit Arcsin}} & \multicolumn{2}{c}{\textbf{Ohne Arcsin}} & \textbf{Anteil von} & \textbf{Geschätzte} \\
+        \textbf{größe} & \textbf{Gesamt-} & \textbf{Mult-} & \textbf{Gesamt-} & \textbf{Mult-} & \textbf{Arcsin in} & \textbf{Mult-Laufzeit} \\
+        & \textbf{Laufzeit} & \textbf{Laufzeit} & \textbf{Laufzeit} & \textbf{Laufzeit} & \textbf{Multipli-} & \textbf{mit Arcsin} \\
+        & \textbf{(s)\textsuperscript{*}} & \textbf{(s)\textsuperscript{**}} & \textbf{(s)\textsuperscript{*}} & \textbf{(s)\textsuperscript{**}} & \textbf{kation (\%)} & \textbf{aus Julia\textsuperscript{***}} \\
+        \midrule
+        5k $\times$ 5k  & 15.29  & \textbf{7.02}  & 11.32  & \textbf{3.22}  & \textbf{54.13\%}  & 3.98  \\
+        9k $\times$ 9k & 28.41  & \textbf{20.15}  & 13.04  & \textbf{4.80}  & \textbf{76.12\%}  & 7.87  \\
+        15k $\times$ 15k & 60.53  & \textbf{52.21}  & 17.81  & \textbf{9.62}  & \textbf{81.57\%}  & 18.14 \\
+        20k $\times$ 20k & 97.52  & \textbf{86.14}  & 21.48  & \textbf{12.82} & \textbf{85.12\%}  & 27.48 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Einfluss von Arcsin in der Interaktionsfunktion von K auf die Performance der Matrix-Vektor-Multiplikation}
+    \label{tab:arcsin}
+\end{table}
+
+\vspace{-1.8em}
+\noindent 
+\footnotesize
+\textsuperscript{*} Durchschnittliche Laufzeit von 5 Durchführungen (inkl. Overhead). \\
+\textsuperscript{**} Durchschnittliche Laufzeit der Multiplikation von 5 Durchführungen (ohne Overhead). \\
+\textsuperscript{***} Geschätzte Laufzeit der Multiplikation mit Julia's \texttt{arcsin}, wobei die $arcsin$-Berechnung 5-mal schneller ist
+\normalsize
+%ToDo: Macht die Tabelle "andersrum" mehr Sinn???? Und Gesamtlaufzeit weglassen?? Neu machen!!!?
+
+
+Dabei stelle sich heraus, dass der RMSE zwischen den beiden $arcsin$-Berechnungen bei etwa $3.73e^{-17}$ liegt, was zeigt, dass die Ergebnisse aus FastMath sehr 
+genau sind. Dennoch ist die Berechnung in Julia im Vergleich zur FastMath-Berechnung etwa 5-mal schneller.
+
+
+Um den Einfluss der \textit{arcsin}-Berechnung auf die Laufzeit zu untersuchen, wurde die Dauer der Matrix-Vektor-Multiplikation mit und ohne \textit{arcsin}-Anteil für vier 
+unterschiedlich große Matrizen gemessen. 
+Die Ergebnisse sind in Tabelle~\ref{tab:arcsin} zusammengefasst.
+Dabei zeigt sich, dass die \textit{arcsin}-Berechnung je nach Matrixgröße zwischen 50\% und 85\% der Laufzeit der Multiplikation mit $K$ beansprucht. 
+Da die Matrix $V$ nach demselben Prinzip aufgebaut ist wie $K$, lässt sich dieses Verhältnis auch auf $V$ übertragen.
+
+Zudem enthält Tabelle \ref{tab:arcsin} eine Schätzung der Laufzeit, die sich ergeben würde, wenn die \textit{arcsin}-Berechnung mit einer ähnlichen Effizienz wie in Julia durchgeführt würde. 
+Diese geschätzte Zeit wurde mit der Formel
+\begin{equation}
+    \frac{ma - oa}{5} -oa
+\end{equation}
+berechnet, wobei $ma$ die ursprüngliche Laufzeit mit \textit{arcsin} und $oa$ die Laufzeit ohne \textit{arcsin} darstellt. 
+Der Faktor $5$ basiert auf der Beobachtung, dass Julia die \textit{arcsin}-Berechnung etwa fünfmal schneller ausführt als FastMath.
+
+Die Ergebnisse zeigen, dass eine effizientere $arcsin$-Funktion wie in Julia die Laufzeit je nach Matrixgröße deutlich verbessern könnte.
+Für eine Interaktionsmatrix $K$ mit der Große $20k \times 20k$ liese sich beispielsweise die Laufzeit der Berechnung eines Matrix-Vektor-Produkts um etwa 70\% verkürzen.
+
+
+
+
+\section{Korrektheit der Funktionen: RMSE}
+\label{sec:concepts:RMSE}
+%Besserer Namen überlegen haha 
+%Vllt: Korrektheit der Ergebnisse anhand des RMSE
+
+Wie mehrmals im Abschnitt \ref{sec:system} erwähnt, wurde um die implementierten Berechnungen auf Ihre Korrektheit zu überprüfen, der RMSE verwendet.
+
+Der \textit{Root Mean Square Error} (RMSE) ist ein Maß für den durchschnittlichen quadratischen Fehler zwischen zwei Vektoren und wird wie folgt berechnet:
+\begin{equation}
+  RMSE = \sqrt{\sum_{i=1}^{n} \frac{(\hat{y}_i - y_i)^2}{n}}
+\end{equation}
+
+%ToDo: y* und y genauer erklären?
+
+Ziel dieses Abgleichs war es, die Korrektheit der implementierten Berechnungen zu evaluieren. Ein niedriger RMSE-Wert weist darauf hin, dass die berechneten Ergebnisse gut mit den Referenzwerten übereinstimmen. Auf diese Weise konnten Inkonsistenzen frühzeitig erkannt und gezielt behoben werden.
+
+\textsc{NESSie}
+Für ein Testsystem wurden sämtliche in Tabelle \ref{tab:RMSE} aufgeführten Werte mit den entsprechenden Ergebnissen aus NESSie anhand des RMSEs verglichen.
+Ziel war es, durch einen niedrigen RMSE sicherzustellen, dass die implementierten Berechnungen mit den erwarteten Resultaten übereinstimmen.
+Außerdem wurden die Interaktionsfunktion von $\mathcal{A}$, $\mathcal{K}$ und $\mathcal{V}$ auf Ihre Korrektheit überprüft, indem
+die Matrix-Vektor-Produkts mit einem Vektor bestehend aus Einsen, für die hier implementierten Funktionen und NESSie verglichen wurden.
+
+Für ein Testsystem wurden sämtliche in Tabelle \ref{tab:RMSE} aufgeführten Werte mit den entsprechenden Ergebnissen aus NESSie anhand des RMSE verglichen.
+
+\clearpage
+\begin{table}[h!]
+    \centering
+    \begin{tabular}{@{}ll@{}}
+    \toprule
+    \textbf{Wert} & \textbf{RMSE(Spark, NESSie)} \\
+    \midrule
+    V $\cdot$ Ones          & $1.99707009718347e^{-12}$ \\
+    K $\cdot$ Ones          & $1.7068121422785437e^{-14}$ \\
+    Umol                    & $5.736021134955752e^{-17}$ \\
+    Qmol                    & $1.7061108254128624e^{-17}$ \\
+    1.LGS: b                 & $3.704446704481415e^{-15}$ \\
+    1.LGS: A $\cdot$ Ones    & $3.04351129969548e^{-14}$ \\
+    2.LGS: b                 & $2.106132647232287e^{-15}$ \\
+    \bottomrule
+    \end{tabular}
+    \caption{Vergleiche der Spark- und NESSie-Ergebnisse anhand des RMSEs. System: 2lzx-5k}
+    \label{tab:RMSE}
+\end{table}
+
+Ziel war es, anhand eines niedrigen RMSE sicherzustellen, dass die implementierten Berechnungen mit den erwarteten Resultaten übereinstimmen.
+Außerdem wurden die Interaktionsfunktionen von $\mathcal{A}$, $\mathcal{K}$ und $\mathcal{V}$ auf ihre Korrektheit überprüft, indem die Matrix-Vektor-Produkte 
+mit einem Einservektor sowohl für die hier implementierten Funktionen als auch in NESSie berechnet und deren RMSE verglichen wurden.
+
+Wie die Werte aus Tab. \ref{tab:RMSE} zeigen, sind die Unterschiede zwischen der Spark- und NESSie-Implementierung minimal. Daraus lässt sich schließen, dass die Funktionen korrekt 
+implementiert sind. 
+
+
+
+
+\section{Benchmark: Matrix-Vektor-Multiplikation}
+
+In diesem Abschnitt wird auf die Performance der in \ref{sec:system:sec2} beschrieben Matrix-Vektor-Multiplikation eingegangen. Dabei wird ein besonderes Augenmerk auf den 
+Speicherverbrauch sowie auf die Laufzeit gelegt. Dafür würde die Matrix-Vektor-Multiplikation für die Interaktionsmatrizen $\mathcal{K}$, $\mathcal{V}$ und $\mathcal{A}$ 
+(erstes LGS \ref{eq:2.7}) und einem Vektor bestehend aus Einsen für mehrere unterschiedlich große Modelle durchgeführt. Für kleinere Datasets ($<60k$ Dreiecke) wurden diese Multiplikationen
+fünfmal wiederholt und die durchschnittliche Laufzeit bestimmt. Für größere Datasets ($>=60k$) Dreiecke wurde aufgrund der hohen Laufzeit die Multiplikation nur einaml durchgeführt.
+Tabelle [refaufdieTabelle] %REFFFFFFFFFFFFFFFFFF
+veranschaulicht die Ergebnisse dieser Benchmarks.
+
+Die "Gesamtlaufzeit" ist die Laufzeit der Multiplikation, plus die Zeit die zum einlesen der Datein und erstellen der Dreiecke benötigt wird, sowie die Zeit zum starten des Spark-Jobs.
+Die "Mult-Laufzeit" %schauen wie ich das wirklich nenne
+ist nur die Laufzeit für die Multiplikation, inklusive verteilen der Broadcastvariablen (Der Code in \ref{lst:matrixmult} mit collect um die Berechnung zu starten). 
+Der Unterschied zwischen diesen beiden Laufzeiten liegt unabhängig von der Matrixgröße zwischen 9 und 10 Sekunden [refaufdieTabelle] %REFFFFFFFFFFFFFFFFFF
+
+Um die Speicherkosten zu überprüfen wurde die SparkUI verwendet, welche ... %ToDo: Was zeigt die SparkUI? Brauche dafür ne Quelle
+
+\subsection{Laufzeit}
+Die Ergebnisse aus [refaufdieTabelle] %REFFFFFFFFFFFFFFFFFF
+zeigen, dass die Laufzeit der Matrix-Vektor-Multiplikationen mit steigender Zeilen- und Spaltenelementanzahl, exponentiall steigt. Diese Beobachtung wird in Abbildung [GraphFürLaufzeit] %REFFFFFFFFFFFFFFFFFF
+verdeutlicht.
+
+Dieses Ergebnis war allerdings erwartet, da mit steigender Zeilen- und Spaltenelementanzahl die Matrixgröße exponentiall steigt. Da jedes Matrixelement während der Multiplikation einmal berechnet wird,
+steigt somit auch die Häufigkeit der Interaktionsfunktionsaufrufe exponentiall an. 
+
+%Mehr schreiben?
+
+\subsection{Speicherverbrauch}
+Im Gegensatz zur Laufzeit steigt der Speicherbrauch nicht exponentiall, sondern linear an. Abbildung [GraphFürSpeicher] %REFFFFFFFFFFFFFFFFFF
+veranschaulicht diese Beobachtung.
+
+Auch das war erwartet. Mit steigender Zeilen- und Spaltenelementanzahl steigt zwar die Matrixgröße exponentiall, aber es müssen nur Zeilen- und Spaltenelement
+gespeichert werden. 
+
+Die Ergebnisse zeigen, dass eine Interaktionsmatrix der Größe $n \times n$ etwa $\frac{n}{5000}$ MiB an Speicher verbraucht. Das hier verwendete System hat einen Speicher von 
+3.6 GiB %ToDo: WICHTIG   Was genauer ist dieser Speicher? Warum so wenig? CHecken!! 
+, damit wäre es theoretisch möglich eine $18Mio. \times 18Mio.$ große Matrix zu speichern. Dies wäre aufgrund der ernormen Berechnungsdauer einer Matrix-Vektor-Multiplikation allerdings praktikabel,
+zumindest auf dem hier verwendeten System.
+
+
+
+
+\subsection{Vergleich mit NESSie}
+
+
+%ToDo: Hier MÜSSEN 2 Graphen hin!!!
+%1: Ein Graph für die Laufzeit. Laufzeit steigt exponentiall an. Macht Sinn da mit steigender Matrixgröße die Anzahl an zu bestimmenden Elementen exponentiall ansteigt.
+%2: Ein Graph für die Speicherkosten. Der Graph veranschaulicht, dass die Speicherkosten nur linear ansteigen.

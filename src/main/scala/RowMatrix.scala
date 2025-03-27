@@ -1,3 +1,4 @@
+import Solve.getClass
 import org.apache.spark.sql.{DataFrame, Dataset, SparkSession}
 import org.apache.spark.sql.functions._
 import org.apache.spark.{SparkConf, SparkContext}
@@ -38,6 +39,8 @@ class RowMatrix(
 
 
 object rowMult {
+
+  val logger = LoggerFactory.getLogger(getClass)
 
   //Matrix-Vektor_Mult, wobei das Ergebnis automatisch in "outputPath" gespeichert wird
   def rowMatrixVectorMult(
@@ -86,6 +89,8 @@ object rowMult {
                            vector: Array[Double],
                          ): Array[Double] = {
 
+    val startTime = System.nanoTime()
+
     val spark = rowMatrix.spark
     import spark.implicits._
 
@@ -104,6 +109,12 @@ object rowMult {
           sum
         }
       }
-    resultVector.collect()
+    val result = resultVector.collect()
+
+    val endTime = System.nanoTime()
+    val duration = (endTime - startTime) / 1e9
+    logger.info(f"[INFO] Apply-Dauer: $duration%.2f sec")
+
+    result
   }
 }

@@ -1,51 +1,96 @@
 % !TEX root = ../my-thesis.tex
 %
-\chapter{Conclusion}
+\chapter{Fazit}
 \label{sec:conclusion}
 
-\colorbox{yellow}{Results wirklich als Unterpunkt von Conclusion?}
-
-\section{Results}
-\label{sec:conclusion:sec1}
-\colorbox{yellow}{Was genau soll ich als Ergebnis zeigen? Brauche ich mehr Ergebnisse?} \\
-\colorbox{yellow}{Mehr Ergebnisse im PostProcessing teil?} \\
-\colorbox{yellow}{Problem: Um für mehere Systeme Ergebnisse zu zeigen, muss ich mehere q's berechnen. \\ 
-~5Std} \\
-
-
-\noindent\textbf{TFOCS-Ergebnisse}
-\begin{itemize}
-    \item Tabelle für das 2lzx-5k System
-    \item Einige Iterationen: 60 für u
-    \item Einfluss von $\lambda$ auf die Laufzeit und das Ergebnis
-    \item schlechte Laufzeit durch wiederholtes collecten im Solver
-    \item Speedup-Tabelle von TFOCS
-\end{itemize}
-
-\noindent\textbf{PostProcessing-Ergebnisse}
-\begin{itemize}
-    \item $\phi_{\Sigma}$ (scheint) sinnvoll zu sein.
-    \item Wurde geprüft durch eine Ebene an Beobachtungspunkten parallel zu xz-Achse ausserhalb des Proteins
-    \item Abbildungen dazu
-\end{itemize}
+Ziel dieser Arbeit war die Entwicklung und Evaluation einer effizienten 
+Matrix-Vektor-Multiplikation für implizite Matrizen in Apache Spark und Scala.
+Als Anwendungsfall diente hier die lokale Berechnung der 
+Protein-Elektrostatik mithilfe der Randelementmethode (BEM).
+Die zentrale Frage war dabei, inwiefern sich Spark-basierte, 
+verteilte Berechnungen als Alternative zu bestehenden 
+CPU- (NESSie) und GPU-basierten (CuNESSie) Implementierungen eignen, 
+besonders im Hinblick auf Speicherverbrauch, Laufzeit und Skalierbarkeit.
 
 
-\section{Vergleich mit Julia/NESSie}
-\label{sec:conclusion:sec2}
-\begin{itemize}
-    \item TFOCS benötigt deutlich mehr Iterationen als NESSie's GRMES. u: 60 vs 12. q: 1000+ vs 47 
-    \item Die Ergebnisse welche die beiden Solver liefern ist stark unterschiedlich. RMSE: ~0.07 (Wobei die TFOCS-Ergebnisse nicht unbedingt falsch sind)
-    \item Beide Solver liefern aber gute Ergebnisse
-\end{itemize}
+\section{Entwicklung}
+Die Grundlage für dieses Projekt bildete die Implementierung einer
+Klasse für Interaktionsmatrizen. Es werden nur die nötigen Zeilen- und
+Spaltenelemente, sowie die Interaktionsfunktion abgespeichert, statt die 
+Matrix vollständig zu speichern. Dadurch werden Speicherkosten von $O(n+m)$ statt
+$O(n \cdot m)$ erreicht.
+
+Für diese Matrizen wurde eine Matrix-Vektor-Multiplikation implementiert, 
+bei der die Broadcast-Mechanismen von Spark genutzt wurden, um die 
+Spaltenelemente als auch den Vektor effizient auf alle Worker zu verteilen.
+Dadurch konnte das Problem parallelisiert und die Vorteile verteilter Systeme 
+genutzt werden.
+
+Die lokale Berechnung der Protein-Elektrostatik basiert stark auf NESSie
+als Referenzimplemetierung. Es war möglich alle nötigen Bestandteile in
+Scala korrekt zu implementieren. 
+
+Zusätzlich wurde die Matrix-Vektor-Multiplikation an einen bereits bestehenden
+matrixfreien Löser angebunden. Dafür war es nötig eine neue Matrixklasse,
+inklusive Matrix-Vektor-Multiplikation für die normale und transponierte
+Matrix zu implementieren. 
+
+\section{Evaluation}
+Die Auswertung der Laufzeit zeigte allerdings die Schwächen der Spark-
+Implementierung. Aufgrund begrenzter Ressourcen konnten die Tests nur auf einem 
+schwachen Rechner durchgeführt werden und nicht auf einer Umgebung, welche für Spark 
+sinnvoll wäre.
+
+Ein erheblicher Anteil der Rechenzeit fiel auf die $arcsin$-Berechnung zurück.
+Diese ist in Scala, selbst mit der FastMath-Bibliothek, deutlich langsamer als
+in Julia. Da $arcsin$ für die Interaktionsfunktionen von $\mathcal{V}$ 
+und $\mathcal{K}$ sehr häufig aufgerufen werden, macht sich das stark in 
+der Laufzeit bemerkbar.
+
+Der verwendete matrixfreie Solver TFOCS schnitt in den Tests deutlich schlechter als 
+der in NESSie verwende Solver ab. Dennoch war es möglich die Gleichungssysteme zu lösen,
+auch wenn dies deutlich ineffzienter im Vergleich zu NESSie ist. 
+Eine praktische Anwendung von TFOCS für das lokale Protein-Elektrostatik-Problem ist
+nicht zu empfehlen.
+
+Zumdem wurde die Sklaierung mit der Anzahl an Partitionen für die 
+Matrix-Vektor-Multiplikation bis auf 8 Partitionen getestet. Diese Tests haben gezeigt,
+der Speedup mit steigender Partitionenanzahl zwar abnahm, jedoch eine deutlich bessere 
+Laufzeit erzielt wurde. Weitere Tests mit einer höheren Anzahl an Partitionen war aufgrund
+mangelnder Ressourcen nicht möglich.
+
+Alle Ergebnisse sind funktional korrekt. Um das zu gewährleisten wurden die Ergebnisse
+mit den Ergebnissen aus NESSie anhand des RMSEs verglichen. Dabei wurden sehr niedrige 
+RMSE-Werte erzielt.
 
 
-\section{Future Work}
+\section{Ausblick}
 \label{sec:conclusion:future}
-\noindent\textbf{Wie könnte es weitergehen?}
-\begin{itemize}
-    \item Neuen Solver für Spark implementieren der weniger Iterationen braucht. GRMES?
-    \item Solver der weniger collect-Aufrufe benötigt (wenn möglich)
-    \item Arcsin optimieren: Viele Asin Aufrufe nötig, Asin ist selbst mit FastMath deutlich langsamer als in Julia
-    \item Wie verhält sich das Programm auf einer höheren Anzahl von Partitionen?
-\end{itemize}
 
+Da die ineffziente $arcsin$-Berechnung in den Interaktionsfunktionen einen großen Teil
+der Laufzeit einer Matrix-Vektor-Multiplikation ausmacht, wäre es sinnvoll diese wenn 
+möglich zu optimieren. Dabei ist unklar inwiefern sich die $arcsin$-Berechnung in Scala
+verbessern lässt. Durch den Einsatz der FastMath-Bibliothek konnte bereits eine 
+deutliche Laufzeitverbesserung gegenüber scala.math erzielt, dennoch ist die 
+Julia-Performance im Vergleich deutlich besser.
+
+Derzeit wurde die Implementierung nur lokal auf einem System getestet. 
+Ein Betrieb in einem echten Spark-Cluster mit mehreren Maschinen könnte zeigen, 
+wie gut sich das Programm skaliert lässt. Dabei wäre insbesondere interessant, 
+ob sich die Laufzeit und der Speicherverbrauch durch verteilte Ausführung verbessern 
+lassen und ab welcher Clustergröße sich der Kommunikations-Overhead negativ 
+bemerkbar macht. Auch Tests mit größeren Matrizen, die lokal nicht mehr verarbeitet 
+werden können, wären dann möglich.
+
+Die Entwicklung und Einbindung eines leistungsährigeren matrixfreien Solvers wie GRMES
+könnte die Performance zum Löse der Gleichungssysteme deutlich verbessern.
+Dies wird beim Vergleich mit NESSie klar, da der dort verwendete Solver deutlich weniger
+Iterationen benötigt um eine Lösung zu finden. Derzeit ist TFOCS nicht geeignet, um 
+große Systeme effizient zu lösen.
+
+%Abschluss schreiben 
+
+%Neuen Solver für Spark implementieren der weniger Iterationen braucht. GRMES?
+%Solver der weniger collect-Aufrufe benötigt (wenn möglich)
+%Arcsin optimieren: Viele Asin Aufrufe nötig, Asin ist selbst mit FastMath deutlich langsamer als in Julia
+%Wie verhält sich das Programm auf einer höheren Anzahl von Partitionen?

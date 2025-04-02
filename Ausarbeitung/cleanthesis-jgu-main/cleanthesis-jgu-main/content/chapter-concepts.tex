@@ -176,6 +176,7 @@ implementiert sind.
 
 
 \section{Benchmark: Matrix-Vektor-Multiplikation}
+\label{sec:concepts:MVM}
 
 \begin{table}[h!]
     \centering
@@ -194,8 +195,8 @@ implementiert sind.
              &         & A & 121.94 & \textbf{112.60} & \textbf{4 MiB} \\
     \midrule
     2lzx-80k & 79\,648 & K & \textit{1701.54} & \textit{\textbf{1692.60}} & \textbf{16.3 MiB} \\
-             &         & V & \textit{}        & \textit{\textbf{}}        & \textbf{}          \\
-             &         & A & \textit{}        & \textit{\textbf{}}        & \textbf{}          \\
+             &         & V & \textit{1564.19} & \textit{\textbf{1554.14}} & \textbf{16.3 MiB} \\
+             &         & A & \textit{1518.81} & \textit{\textbf{1554.14}} & \textbf{16.3 MiB} \\
     \midrule
     \midrule
     1c4k-15k & 15\,208 & K & 63.89 & \textbf{53.60} & \textbf{3 MiB} \\
@@ -216,13 +217,15 @@ implementiert sind.
             &          & A & 113.55 & \textbf{103.36} & \textbf{3.6 MiB} \\
     \midrule
     2ptc-74k & 74\,224 & K & \textit{1419.58} & \textit{\textbf{1409.48}} & \textbf{14.6 MiB} \\
-             &         & V & \textit{}        & \textit{\textbf{}}        & \textbf{} \\
-             &         & A & \textit{}        & \textit{\textbf{}}        & \textbf{} \\
+             &         & V & \textit{1450.34} & \textit{\textbf{1441.34}} & \textbf{14.6 MiB} \\
+             &         & A & \textit{1365.36} & \textit{\textbf{1356.62}}  & \textbf{14.6 MiB} \\
     \midrule
     \midrule
     6ds5-170k & 170\,252 & K & \textit{7106.89} & \textit{\textbf{7096.16}} & \textbf{32.7 MiB} \\
-              &          & V & \textit{}        & \textit{\textbf{}}        & \textbf{} \\
-              &          & A & \textit{}        & \textit{\textbf{}}        & \textbf{} \\
+              &          & V & \textit{7800.67} & \textit{\textbf{7784,49}} & \textbf{32.7 MiB} \\
+    \midrule
+    \midrule
+    2h1l-200k & 200\,580 & K & \textit{10062.11} & \textit{\textbf{10050.96}} & \textbf{39.8 MiB} \\
     \bottomrule
     \end{tabular}
     \caption{Matrix-Vektor-Mult-Benchmark}
@@ -235,13 +238,14 @@ Dafür wurde die Matrix-Vektor-Multiplikation für die Interaktionsmatrizen $\ma
 für mehrere unterschiedlich große Modelle durchgeführt. 
 Für kleinere Datasets ($<60k$ Dreiecke) wurden diese Multiplikationen fünfmal wiederholt und die durchschnittliche Laufzeit bestimmt. 
 Für größere Datasets ($\geq 60k$ Dreiecke) wurde aufgrund der hohen Laufzeit die Multiplikation nur einmal durchgeführt.
+Das bedeutet, dass für die kleineren Datasets die Varianz der Laufzeitmessungen reduziert wurde, für größere Datasets allerdings nicht.
 Tabelle \ref{tab:MVMBenchmark} veranschaulicht die Ergebnisse dieser Benchmarks.
 
 Die \glqq Gesamtlaufzeit\grqq\ entspricht der Laufzeit der Multiplikation, plus der Zeit die zum einlesen der Datein und erstellen der Dreiecke benötigt wird, 
 sowie die Zeit zum starten des Spark-Jobs.
 Die \glqq Mult-Laufzeit\grqq\ entspricht nur der Laufzeit für die Multiplikation, inklusive verteilen der Broadcastvariablen (Der Code in \ref{lst:matrixmult} mit collect um die 
 Berechnung zu starten). 
-Der Unterschied zwischen der beiden Laufzeiten liegt, unabhängig von der Matrixgröße, zwischen etwa 9 und 10 Sekunden.
+Der Unterschied zwischen den beiden Laufzeiten liegt, unabhängig von der Matrixgröße, zwischen etwa 9 und 10 Sekunden.
 
 Um die Speicherkosten zu überprüfen wurde die SparkUI verwendet, welche ein von Spark bereitgestelltes webbasiertes Analysewerkzeug ist.
 Dort werden detallierte Informationen über Jobs, Stages, Tasks, Caching und Ressourcennutzung dargestellt \cite{7}.
@@ -257,14 +261,14 @@ Dort werden detallierte Informationen über Jobs, Stages, Tasks, Caching und Res
   
 
 Die Ergebnisse aus \ref{tab:MVMBenchmark} zeigen, dass die Laufzeit der Matrix-Vektor-Multiplikationen mit steigender Zeilen- und Spaltenelementanzahl, exponentiall steigt. 
-Diese Beobachtung wird in Abbildung \ref{fig:matrix_mult_runtime} a) verdeutlicht.
+Diese Beobachtung wird in Abbildung \ref{fig:matrix_mult_runtime} verdeutlicht.
 
 Dieses Ergebnis war jedoch zu erwarten, da mit steigender Zeilen- und Spaltenelementanzahl die Matrixgröße exponentiall wächst. Da jedes Matrixelement während der Multiplikation 
 einmal berechnet wird, steigt somit auch die Häufigkeit der Interaktionsfunktionsaufrufe entsprechend exponentiall an. 
 Die Berechnungsdauer steigt somit linear mit der Matrixgröße an, während die Matrixgröße exponentiell mit der Zeilen- und Spaltenelementanzahl ansteigt.
 
 Die hohen Laufzeiten für große Systeme veranschaulichen den Nachteil der impliziten Darstellung der Matrizen. Eine Matrix-Vektor-Multiplikation für eine explizite
-Matrix dieser größe, würde vormutlich deutlich schneller sein, da die Matrixelemente nicht dynamisch berechnet werden müssen.
+Matrix dieser größe, würde vormutlich deutlich schneller sein, da die Matrixelemente nicht dynamisch berechnet werden müssten.
 
 
 \subsection{Speicherverbrauch}
@@ -284,9 +288,10 @@ Dieses Ergebnis war ebenfalls zu erwarten. Mit steigender Zeilen- und Spaltenele
 gespeichert werden. 
 Die Speicherkosten steigen also mit der Anzahl der Zeilen- und Spaltenelemente linear an.
 
-Die Ergebnisse zeigen, dass eine Interaktionsmatrix der Größe $n \times n$ etwa $\frac{n}{5000}$ MiB an Speicher verbraucht. 
+Die Ergebnisse zeigen, dass eine Matrix-Vektor-Multiplikation für eine Interaktionsmatrix der Größe $n \times n$ etwa $\frac{n}{5000}$ MiB an 
+Speicher verbraucht. 
 Auf dem hier verwendeten System stehen 3.6GiB Arbeitsspeicher für die Speicherung von Daten in Apache Spark (Storage Memory) zur Verfügung, 
-damit wäre es theoretisch möglich eine $18Mio. \times 18Mio.$ große Matrix zu speichern für diese ein Matrix-Vektor-Produkt zu bestimmen.
+damit wäre es theoretisch möglich eine $18Mio. \times 18Mio.$ große Matrix zu speichern und für diese ein Matrix-Vektor-Produkt zu bestimmen.
 Dies wäre aufgrund der ernormen Berechnungsdauer einer Matrix-Vektor-Multiplikation allerdings nicht praktikabel, zumindest nicht auf dem hier verwendeten System.
 
 Hier wird der Vorteil einer impliziten Speicherung der Matrizen klar. Um $18Mio. \cdot 18Mio.$ Matrixelemente als Double zu speichern bräuchte es etwa 2592 Terabyte an Speicher. 
@@ -319,9 +324,9 @@ Statt Double-Werten wird hier aber die eigene Dreiecksklasse verwendet, welche d
     \label{tab:MVM_Speedup}
 \end{table}
 
-Um zu testen wie gut der Code mit steigender Partitionsanzahl skaliert wurde die Matrix-Vektor-Multiplikation für ein Dataset mit 1,2,4 und 8 Partitionen durchgeführt 
+Um zu testen wie gut der Code mit steigender Partitionsanzahl skaliert, wurde die Matrix-Vektor-Multiplikation für ein Dataset mit 1,2,4 und 8 Partitionen durchgeführt 
 (vgl. \ref{tab:MVM_Speedup}).
-Da das verwendete System nur über 8 Threads verfügt, konnte die Tests nur bis 8 Partitionen durchgeführt werden. 
+Da das verwendete System nur über 8 Threads verfügt, konnten die Tests nur bis 8 Partitionen durchgeführt werden. 
 
 Die Ergebnisse zeigen, dass mit zunehmender Anzahl an Partitionen die Laufzeit deutlich reduziert werden kann. 
 Der Speedup verhält dabei jedoch nicht linear. 
@@ -329,7 +334,7 @@ Während sich von 1 auf 2 Partitionen noch ein starker Speedup von 1.91 ergibt, 
 Von 4 auf 8 Partitionen beträgt der Speedup nur noch 1.38.
 
 Dies liegt unter anderem daran, dass der Overhead für die Koordination zwischen den Partitionen mit zunehmender Parallelität steigt.
-Auf einem System mit verfügbaren Threads könnte man genauer untersuchen, ab welcher Partitionsanzahl eine weitere verteilung nichtmehr sinnvoll wäre.
+Auf einem System mit mehr verfügbaren Threads könnte man genauer untersuchen, ab welcher Partitionsanzahl eine weitere verteilung nichtmehr sinnvoll wäre.
 
 Insgesamt ist jedoch zu erkennen, dass eine Parallelisierung der Matrix-Vektor-Multiplikation eine deutliche Beschleunigung ermöglicht.
 
@@ -354,8 +359,8 @@ Insgesamt ist jedoch zu erkennen, dass eine Parallelisierung der Matrix-Vektor-M
              &         & A & \textbf{47.73} & 52.29 \\
     \midrule
     2ptc-74k & 74\,224 & K & \textbf{1096.47} & 1409.48 \\
-            &          & V & \textbf{1187.21} &         \\
-            &          & A &         &         \\
+            &          & V & \textbf{1187.21} & 1441.34 \\
+            &          & A &                  & 1356.62 \\
 
     \bottomrule
     \end{tabular}
@@ -366,18 +371,23 @@ Insgesamt ist jedoch zu erkennen, dass eine Parallelisierung der Matrix-Vektor-M
 Um die Effizienz der in Spark implementierten Matrix-Vektor-Multiplikation mit der in NESSie zu vergleichen wurden Laufzeittests für drei verschiedene Datensätze durchgeführt 
 (vgl. \ref{tab:NESSie_MVM}).
 Die Ergebnisse zeigen, dass die NESSie-Implementierung schneller ist, als die Spark-Variante. Dies wird gerade für das kleinste Dataset deutlich, da Spark dort mehr als doppelt so lange 
-braucht.
+braucht um die Berechnung durchzuführen.
 Für die größeren Datasets wird dieser Unterschied zwar kleiner, dennoch ist NESSie in allen Tests schneller.
 
 Wie in \ref{sec:concepts:asinBench} gezeigt ist ein großer Faktor dieses Laufzeitunterschied die effizientere Berechung von $arcsin$ in Julia.
-Für dieses spezifische Problem, bei den einige $arcsin$-Berechnungen nötig sind bietet die Implementierung in Julia mehr Vorteile, da die Interaktionsfunktionen deutlich effizienter sind.
+Für dieses spezifische Problem, bei dem einige $arcsin$-Berechnungen nötig sind bietet die Implementierung in Julia mehr Vorteile, da die Interaktionsfunktionen deutlich effizienter sind.
 Fraglich ist, ob das auch für andere Probleme mit etwa gleich effizienten Interaktionsfunktion für beide Sprachen gilt. 
 
 
 
 \subsection{Vergleich mit CuNESSie}
-Da das hier verwende System über keine CUDA-Fähige GPU verfügt ist ein direkter Vergleich mit CuNESSie leider nicht möglich. 
-%Hier schreiben, dass CuNESSie aber safe besser ist, siehe ergebnisse aus disst...
+Da das hier verwendete System über keine CUDA-fähige GPU verfügt, ist ein direkter Vergleich mit CuNESSie leider nicht möglich. 
+
+Dennoch ist basierent auf den Tests aus der Arbeit \glqq\textit{Space-efficient and exact system representations for the nonlocal protein electrostatics problem}\grqq\ \cite{3} zu erwarten, dass Spark
+auf einem vergleichbaren Setup deutlich schlechter abschneiden würde als CuNESSie. Schon im Vergleich zu NESSie war Spark in der Rechenzeit unterlegen. 
+Da NESSie CuNESSie weit unterlegen ist, wird das auch für die Spark-Implementierung gelten. 
+Wie viel besser CuNESSie performt wird von der verwendeten GPU abhängen.
+
 
 \section{TFOCS-Ergebnisse}
 
@@ -412,7 +422,7 @@ Da das hier verwende System über keine CUDA-Fähige GPU verfügt ist ein direkt
     \label{tab:TFOCSBenchmark}
 \end{table}
 
-In diesem Abschnitt wird auf die vom TFOC-Solver gelieferten Ergebnisse eigegangen. 
+In diesem Abschnitt wird auf die vom TFOC-Solver gelieferten Ergebnisse eingegangen. 
 Wichtig zu erwähnen ist, dass TFOCS nur als Platzhalter für einen anderen matrixfreien Löser, wie zum Beispiel GRMES, verwendet wurde.
 
 In Tabelle \ref{tab:TFOCSBenchmark} ist die Performance von TFOCS für drei Testsysteme dargestellt. 
@@ -427,15 +437,78 @@ Der Solver hat die 1000 Iterationen erreicht und ein Ergebnis mit einem RMSE von
 
 Eine hohe Anzahl von Iterationen ist kritisch zu betrachten, da durch jede Iterationen mehrere Matrix-Vektor-Multiplikation durchgeführt werden, welche wiederum sehr rechenintensiv sind. 
 Wie effizient der Solver ist hängt also von der Effizienz der Matrix-Vektor-Multiplikation sowie der benötigten Anzahl an Iterationen ab. 
-    
+
+Für jede der Multiplikationen wird auch \texttt{.collect()} aufgerufen. Bei der transponierten Multiplikation geschieht dies direkt 
+innerhalb der Matrix-Vektor-Multiplikation, während der \texttt{.collect()}-Aufruf für die normale Multiplikation im Solver erfolgt.
+Dadurch werden die Ergebnisse bei jeder Multiplikation gesammelt, was wiederum ineffizient sein kann.
+
+Basierend auf den Multiplikationsanzahlen und den Laufzeiten aus Tab. \ref{tab:MVMBenchmark} zeigt sich, dass die Matrix-Vektor-Multiplikation
+den größten Teil der Laufzeit ausmacht. Für das \textit{2ptc-9k}-Dataset benötigte es beispielsweise 663 Iterationen zum Lösen des ersten 
+Gleichungssystems. 
+Aus Tab. \ref{tab:MVMBenchmark} ergibt sich für A eine durchschnittliche Laufzeit von 21.41sec für A.
+Somit beträgt die Laufzeit für alle Multiplikation etwa $663 \cdot 21.41 = 14194.83sec$. 
+Das entspricht etwa 95\% der Laufzeit des Solvers. 
+Die Berechnungsdauer von TFOCS liese sich somit verbessern, indem die Matix-Vektor-Multiplikation bzw. die Interaktions optimiert werden, oder 
+indem die Anzahl an Multiplikationen reduziert wird.
+
+
+
 \subsection{Skalierung}
 %ToDo: Wie gut sklaiert der Stuff, testen. ODER: Das weglassen, vllt ist nur MVM Skalierung betrachten
+%Erstmal nicht so wichtig.
+
+
 
 \subsection{Vergleich mit NESSie}
 
+\begin{table}[h!]
+    \centering
+    \small
+    \begin{tabular}{llllll}
+    \toprule
+    \textbf{Dataset} & \textbf{Anzahl}   & \textbf{Iter-}   & \textbf{Laufzeit} & \textbf{RMSE(Ax,b)} &  \textbf{RMSE(NESSie,}\\
+                     & \textbf{Dreiecke} & \textbf{ationen} &                   &                     &  \textbf{Spark)}\\
+    \midrule
+    2lzx-5k & 4\,978 & \textbf{12}  &Sec: 139.38 & 1.54333$e^{-8}$   &  1.13276$e^{-8}$\\
+    1. LGS  &        &              &Min: 2.32   &    &  \\
+    \addlinespace
+    2lzx-5k & 4\,978 & \textbf{47}  &Sec: 526.84 &    & 0.00126  \\
+    2. LGS  &        &              &Min: 8.78   &    &   \\
+    \midrule
+    2ptc-9k & 9\,464 & \textbf{22}  &Sec: 409.64 & 1.77488$e^{-8}$   & 3.81408$e^{-6}$  \\
+    1. LGS  &        &              &Min: 6.83   &    &   \\
+    \addlinespace
+    2ptc-9k & 9\,464 & \textbf{53} &Sec: 1183.58& 7.53833$e^{-9}$    & 0.07830 \\
+    2. LGS  &        &             &Min: 19.73  &     &   \\
+    \midrule
+    1c4k-15k & 15\,208 & \textbf{23}   &Sec: 1204.47 & 6.46342$e^{-8}$     &  1.18737$e^{-6}$ \\
+    1. LGS   &         &               &Min: 20.07   &      &   \\
+    \addlinespace
+    1c4k-15k & 15\,208 & \textbf{58} &Sec: 3311.97 & 8.91455$e^{-9}$     &  0.01686    \\
+    2. LGS  &          &             &Min: 55.20   &      &      \\
+    \bottomrule
+    \end{tabular}
+    \caption{Bechnmark der NESSie Berchnungen für drei Testsysteme}
+    \label{tab:NESSie-SolveBenchmark}
+\end{table}
 
-%ToDo:
-%Ergebnis Tabelle fertig machen (bis auf die ganz großen)
-%Die beiden Graphen da erst dann machen wenn die Tabelle komplett fertig ist.
-%Durchgehen, will ich noch was schreiben?
-%Vergleich mit NESSie
+Tabelle \ref{tab:NESSie-SolveBenchmark} zeigt die Ergebnisse des in NESSie verwendeten GRMES-Solvers für die selben drei Datasets 
+aus \ref{tab:TFOCSBenchmark}.
+Für alle sechs Gleichungssysteme hat NESSie deutlich weniger Iterationen benötigt. 
+Dementsprechend ist die Laufzeit auch deutlich kürzer. 
+Gerade für das zweite Gleichungssystem wird der Unterschied deutlich. 
+NESSie konnte diese Gleichungssysteme, für die drei Testsysteme, in weniger als 60 Iterationen lösen. 
+TFOCS hingegen konnte selbst nach 500 Iterationen kein gutes Ergebnis liefern.
+
+Die Lösungen für die ersten Gleichungssysteme sind für beide Solver sehr ähnlich 
+(vgl. Tab. \ref{tab:NESSie-SolveBenchmark} \glqq RMSE(NESSie, Spark)\grqq ).
+Daraus lässt sich schließen, dass beide Solver auf ähnliche Ergebnisse kommen, TFOCS allerdings deutlich mehr Iterationen benötigt.
+
+TFOCS ist somit kein Solver der für eine praktische Anwendung auf dieses Problem empfohlen ist. Durch die sehr hohe Iterationszahl werden viele 
+Matrix-Vektor-Multiplikation benötigt, welche aufgrund der dynamischen Berechnung der Matrixelemente sehr rechenintensiv sind.
+
+Wie bereits erwähnt diente TFOCS hier nur als Platzhalter für einen sinnvolleren Solver wie GRMES.
+
+
+
+\section{Postprocessing}

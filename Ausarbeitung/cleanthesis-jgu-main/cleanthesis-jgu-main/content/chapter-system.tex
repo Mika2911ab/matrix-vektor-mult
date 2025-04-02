@@ -11,7 +11,7 @@
 Bevor erläutert wird, wie die lokale Berechnung der Protein-Elektrostatik in Apache Spark mit Scala umgesetzt wurde, wird hier auf die zentrale Funktionalität
 dieser Arbeit eingegangen - die Matrix-Vektor-Multiplikation von impliziten Matrizen mit Apache Spark und Scala, angefangen mit der Implementierung impliziter Matrizen.
 
-Die impliziten Matrizen wurder hier als Klasse \texttt{RowMatrix} implementiert. Ein Objekt der Klasse \texttt{RowMatrix} wird durch drei 
+Die impliziten Matrizen wurden hier als Klasse \texttt{RowMatrix} implementiert. Ein Objekt der Klasse \texttt{RowMatrix} wird durch drei 
 Konstruktorparameter erstellt:
 \begin{itemize}
     \item \texttt{rowElems}: Die Zeilenelemente der Interaktionsmatrix als \texttt{Array[Triangle]}
@@ -88,11 +88,6 @@ val resultVector: Dataset[Double] = rowMatrix.rowDS
 Wichtig hierbei ist, dass die Matrixelemente sofort zur Summe addiert werden, wodurch sie niemals explizit gespeichert werden, 
 was die Speicherkosten stark reduziert.
 
-Innerhalb der \texttt{mapPartitions}-Funktion wird über jede Zeile der Partition iteriert. 
-Dabei werden die Matrixelemente mithilfe einer Schleife über alle Spalten-Elemente durch die Interaktionsfunktion berechnet, 
-mit den entsprechenden Vektorwerten multipliziert und zur Gesamtsumme addiert. 
-Wichtig hierbei ist, dass die Matrixelemente sofort zur Summe addiert werden, wodurch sie niemals explizit gespeichert werden, was die Speicherkosten stark reduziert.
-
 Die Ausgabe dieser Berechnungen ist ein \texttt{Dataset[Double]} welche das Matrix-Vektor-Produkt beinhaltet und entweder verteilt weiterverabreitet, 
 oder mit \texttt{.collect} in ein Array geschrieben werden kann.
 
@@ -110,10 +105,10 @@ Ergebnisse die eigentliche Berechnung des Ergebnisvektors überwiegen. In solche
 Die Speicherkosten dieser Matrix-Vektor-Multiplikation hängt von den verwendeten Datentypen, sowie hauptsächlich von der Matrixgröße ab. Für eine $n \times m$ Matrix setzt sich der
 Speicherverbrauch aus folgenden Bestandteilen zusammen:
 \begin{itemize}
-  \item \texttt{rowDS}: Das Zeilen-Dataset speichert $n$ Objekte vom Typ Triangle ab. Folglich benötigt \texttt{rowDS} $n \cdot d$ Byte,
-  wobei $d$ die Bytekosten für ein Objekt Triangle, oder ein anderes belibiges Objekt sind. 
-  \item \texttt{colBroadcast}: Die Spaltenelemente liegen als Array[Triangle] in der Broadcast-Variable \texttt{colBroadcast}. Dieses Array
-  besteht aus $m$ Dreicken, wodurch $m \cdot d$ Speicher benötigt wird. Da es sich um eine Broadcastvariable handelt, enstehen diese 
+  \item \texttt{rowDS}: Das Zeilen-Dataset speichert $n$ Objekte vom Typ Triangle ab. Folglich benötigt \texttt{rowDS} $n \cdot d$ Bytes,
+  wobei $d$ die Bytekosten für ein Objekt Triangle, oder ein anderes beliebiges Objekt sind. 
+  \item \texttt{colBroadcast}: Die Spaltenelemente liegen als Array[Triangle] in der Broadcast-Variable \texttt{colBroadcast} vor. Dieses Array
+  besteht aus $m$ Dreicken, wodurch $m \cdot d$ Bytes benötigt werden. Da es sich um eine Broadcastvariable handelt, entstehen diese 
   Speicherkosten für alle Worker.
   \item \texttt{vectorBroadcast}: Der Vektor besteht aus $m$ Double-Werten und benötigt somit $m \cdot 8$ Byte. Als Broadcastvariable
   wird der Vektor ebenfalls auf alle Worker verteilt.
@@ -126,7 +121,7 @@ somit $16m + 12n$ Speicher. Für eine extrem große Matrix mit $n = m = 1e^6$, e
 Als Vergleich, für eine explizite Matrix-Vektor-Multiplikation mit Speicherkosten von $8n \cdot 8m + 8n + 8m$ ergeben sich Speicherkosten von
 etwa 64TB.
 Zur Vereinfachung des Beispiels wurden hier Double- statt Trianglewerte verwendet, um die Vorteile einer impliziten Multiplikation unabhängig von diesem Projekt zu 
-verdeutlichen. Genaue Messungen zum Speicherverbrauch und zur Laufzeit der Berechnung befinden sich in (Ref auf Results).
+verdeutlichen. Genaue Messungen zum Speicherverbrauch und zur Laufzeit der Berechnung befinden sich in \ref{sec:concepts:MVM}.
 %ToDo: Ref auf Results --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 %ToDo: Vor dem Benchmarken, alles auf Arrays!
 
@@ -156,13 +151,13 @@ Zusätzlich zu den Dreiecken benötigen die Interaktionsfunktion das Zentrum der
 Außerdem wird für eine spätere Berechnung die Distanz zum Ursprung benötigt. Um die Dreiecke eindeutig identifizieren zu können, wird jedem Dreieck ein eindeutiger Index zugeordnet.
 Alle diese Informationen werden beim einlesen der Dreiecke berechnet und in der Dreicksklasse gespeichert. 
 Ein Dreieck speichert somit fünf Koordinaten als Array[Double] ($x$,$y$,$z$,$\hat{n}$,$\xi$), ein Double (Distanz zum Ursprung) und ein Integer (Index).
-Durch das zusätzliche abspeichern dieser Informationen erhöht sich der zwar den benötigte Speicher, allerdings wird vermieden, dass die Werte wiederholt innerhalb der Interaktionsfunktionen
+Durch das zusätzliche abspeichern dieser Informationen erhöht sich der zwar der benötigte Speicher, allerdings wird vermieden, dass die Werte wiederholt innerhalb der Interaktionsfunktionen
 berechnet werden. Gerade wenn die Matrix wiederholt in einer Multiplikation verwendet wird, macht es mehr Sinn die Werte einmalig zu bestimmen und in der Dreiecksklasse abzuspeichern.
 Zudem steigen die Speicherkosten dabei nur linear an.
 
-Die Interaktionsfunktionen sind nun so konzipiert, dass ein Matrixelement berechnen, indem sie ein Dreieckspaar erhalten, das Matrixelement für dieses Paar bestimmen und als Double ausgeben.
+Die Interaktionsfunktionen sind nun so konzipiert, dass sie ein Matrixelement berechnen, indem sie ein Dreieckspaar erhalten, das Matrixelement für dieses Paar bestimmen und als Double ausgeben.
 Wie die Interaktionsfunktionen für $\mathcal{V}$ und $\mathcal{K}$ mathematisch gelöst werden wurde in Abschnitt \ref{sec:related:sec4} gezeigt. 
-Die Scala-Implementierung in diesem Projekt basiert dabei stark auf der Implementierung von NESSie in Julia.
+Die Scala-Implementierung in diesem Projekt basiert dabei stark auf der Implementierung von NESSie in Julia \cite{3}.
 
 Zum Lösen der Integrale von $\mathcal{V}$ und $\mathcal{K}$ wird das in \ref{sec:related:sec4} beschriebene Kollokationsverfahren verwendet.
 Die Methode nutzt eine Fallunterscheidung je nach Position von $\xi_i$ relativ zum Dreieck $\tau_j$, um das Integral analytisch zu lösen.
@@ -173,11 +168,11 @@ indem die Kollokationsformeln für die verschiedenen Fälle anwendet werden.
 
 Ein Problem bei der Implementierung mit Scala ist die mathematische Operation $\arcsin$, welche für Fall 2 und Fall 4 verwendet wird.
 Nach ersten Tests ist aufgefallen, dass ein sehr großer Teil der Laufzeit durch die Berechnung von $\arcsin (\chi \sin \varphi)$ entstand. 
-Die Benchmarks die in [refAufAsinResults] vorgestellt werden, haben gezeigt, dass die in \textit{scala.math} bereitgestellte $\arcsin$-Funktion etwa 15-mal langsamer als die in
+Die Benchmarks die in \ref{sec:concepts:asinBench} vorgestellt werden, haben gezeigt, dass die in \textit{scala.math} bereitgestellte $\arcsin$-Funktion etwa 15-mal langsamer als die in
 Julia genutzte Funktion ist. Das kann für massive Unterschiede in der Performance sorgen. 
 Als Alternative hat sich hier die $\arcsin$-Funktion aus der \textit{FastMath}-Bibliothek von \textit{Apache Commons Math} angeboten.
-Wie in den Benchmarks in [refAufAsinResults] gezeigt erzielt \texttt{FastMath.asin} eine etwa dreimal schnellere Laufzeit, ist damit aber immernoch etwa 5-mal langsamer als Julia.
-Dieser starke Performanceunterschied ist kritisch, da die langsame Berechnungen von $\arcsin$ etwa 70\% der Laufzeit einer Matrix-Vektor-Multipliaktion mit $\mathcal{V}$ und $\mathcal{K}$ 
+Wie in den Benchmarks in \ref{sec:concepts:asinBench} gezeigt erzielt \texttt{FastMath.asin} eine etwa dreimal schnellere Laufzeit, ist damit aber immernoch etwa 5-mal langsamer als Julia.
+Dieser starke Performanceunterschied ist kritisch, da die langsame Berechnungen von $\arcsin$ einen großen Teil der Laufzeit einer Matrix-Vektor-Multipliaktion mit $\mathcal{V}$ und $\mathcal{K}$ 
 ausmacht. 
 Eine effizientere Implementierung von $\arcsin$ wie in Julia, würde dahier die Laufzeit stark verbessern.
 %ToDo: Das mit den 70% Nochmal genauer testen
@@ -208,7 +203,7 @@ Ein Model dient nun zur Eingabe, um die Berechnungen für $\hat{u}_{mol}$ und $\
 verwendet. Die Vektoren für $\hat{u}_{mol}$ und $\hat{q}_{mol}$ werden als \texttt{Array[Double]} gespeichert und können somit später als Vektor einer Matrix-Vektor-Multiplikation übergeben
 werden.
 
-Um die Ergebnisse auf ihre Korrektheit zu überprüfen wurde hier ebenfalls der RMSE zwischen den Scala und Julia Ergebnissen bestimmt [sec:concepts:RMSE].
+Um die Ergebnisse auf ihre Korrektheit zu überprüfen wurde hier ebenfalls der RMSE zwischen den Scala und Julia Ergebnissen bestimmt \ref{sec:concepts:RMSE}.
 
 
 
@@ -230,7 +225,28 @@ Um den Vektor $b$ zu bestimmen werden für das Model die Interaktionsmatrizen $\
 Als nächstes werden die Matrix-Vektor-Multiplikationen für $\mathcal{K} \cdot \hat{u}_{mol}$ und $\mathcal{V} \cdot \hat{q}_{mol}$ durchgeführt. Danach werden die Faktoren auf die jeweiligen 
 Vektoren angewendet und die resultierenden Terme entsprechend subtrahiert.
 
-Das Ergebnis dieser Berechnungen ist der Vektor $b$ als \texttt{Array[Double]}, welcher ebenfalls auf Korrektheit überprüft wurde [sec:concepts:RMSE].
+Das Ergebnis dieser Berechnungen ist der Vektor $b$ als \texttt{Array[Double]}, welcher ebenfalls auf Korrektheit überprüft wurde \ref{sec:concepts:RMSE}.
+
+
+
+\clearpage
+\begin{lstlisting}[caption={Matrix A des ersten LGS als Interaktionsmatrix}, label={lst:3.2}, basicstyle=\footnotesize, mathescape]
+def matrixA(model: Model): RowMatrix = {
+  val elements = model.elements
+  val params = model.params
+  def Afunc(t1: Triangle, t2: Triangle): Double = {
+    2*Pi * LHSfunc(t1,t2) + RHSfunc(t1,t2)
+  }
+  def LHSfunc(t1: Triangle, t2: Triangle): Double = {
+    if (t1.index == t2.index) { 1.0 + (params.$\varepsilon\Omega$/params.$\varepsilon\Sigma$) }
+    else { 0.0 }
+  }
+  def RHSfunc(t1: Triangle, t2: Triangle): Double = {
+    ((params.$\varepsilon\Omega$/params.$\varepsilon\Sigma$) - 1) * Kfun.Kfun(t1, t2)
+  }
+  new RowMatrix(elements, elements, Afunc)
+}
+\end{lstlisting}
 
 
 Die Interaktionsmatrix $\mathcal{A}$ für $A$ wird wie in \ref{eq:2.7} gezeigt durch folgenden Interaktionsfunktion definiert: 
@@ -254,26 +270,6 @@ Für gleiche Dreiecke wird der Wert $1 + \varepsilon_\Omega / \varepsilon_\Sigma
       0, & \text{sonst.}
   \end{cases}
 \end{equation}
-
-
-\clearpage
-\begin{lstlisting}[caption={Matrix A des ersten LGS als Interaktionsmatrix}, label={lst:3.2}, basicstyle=\footnotesize, mathescape]
-def matrixA(model: Model): RowMatrix = {
-  val elements = model.elements
-  val params = model.params
-  def Afunc(t1: Triangle, t2: Triangle): Double = {
-    2*Pi * LHSfunc(t1,t2) + RHSfunc(t1,t2)
-  }
-  def LHSfunc(t1: Triangle, t2: Triangle): Double = {
-    if (t1.index == t2.index) { 1.0 + (params.$\varepsilon\Omega$/params.$\varepsilon\Sigma$) }
-    else { 0.0 }
-  }
-  def RHSfunc(t1: Triangle, t2: Triangle): Double = {
-    ((params.$\varepsilon\Omega$/params.$\varepsilon\Sigma$) - 1) * Kfun.Kfun(t1, t2)
-  }
-  new RowMatrix(elements, elements, Afunc)
-}
-\end{lstlisting}
   
 
 Für die zweite Teilfunktion \texttt{RHSfunc} wird nun die Interaktionsfunktion von $K$ aufgerufen, und das Ergebnis dieser Funktion mit 
@@ -286,13 +282,13 @@ Ein alternativer in NESSie verwendeter Ansatz wäre es, den linken Teil des Glei
   \frac{1}{2} \left( 1 + \frac{\varepsilon_\Omega}{\varepsilon_\Sigma} \right) \hat{u} + \left( \frac{\varepsilon_\Omega}{\varepsilon_\Sigma} - 1 \right) K \hat{u} 
 \end{equation}
 \cite{3}. Dieser Ansatz ist mathematisch identisch zu dem hier genutzen Verfahren. 
-Durch das Verwendung von Gleichung \label{eq:3.3} konnte die Interaktionsmatrix $\mathcal{A}$ allerdings direkt in die bestehende Matrixklasse integriert werden, ohne das eine extra
+Durch das Verwendung von Gleichung \ref{eq:3.3} konnte die Interaktionsmatrix $\mathcal{A}$ allerdings direkt in die bestehende Matrixklasse integriert werden, ohne das eine extra
 Matrix-Vektor-Multiplikation für $\mathcal{A}$ implementiert werden muss.
 Eine Implementierung mit Gleichung \ref{eq:3.5} wäre auch möglich, dafür müsste aber wie in NESSie eine extra Matrixklasse für $\mathcal{A}$ angelegt werden, sowie eine Matrix-Vektor-Multiplikation
 für $\mathcal{A}$.
 
-Da nun für Gleichung \ref{eq:3.3} $A$ und $b$ implementiert sind, lässt sich das erste Gleichungssystem nun lösen. Wie in \ref{sec:related:sec3} erläutert, wird dafür ein matrixfreier
-Solver, in diesem Fall TFOCS verwendet. Dieser liefert dann den Vektor $\hat{u}$, welcher zum aufstellen des zweiten Gleichungssystems \ref{eq:2.2} benötigt wird.
+Da nun für Gleichung \ref{eq:3.3} $A$ und $b$ implementiert sind, lässt sich das erste Gleichungssystem lösen. Wie in \ref{sec:related:sec3} erläutert, wird dafür ein matrixfreier
+Solver, in diesem Fall TFOCS verwendet. Dieser liefert den Vektor $\hat{u}$ als Ergebnis, welcher zum aufstellen des zweiten Gleichungssystems \ref{eq:2.2} benötigt wird.
 
 Die Komponenten des zweiten Gleichungssystems lassen sich deutlich simpler aufstellen. $A$ entspricht hier $V$. Für $V$ ist bereits die Interaktionsfunktion für $\mathcal{V}$ implementiert,
 welche sich für $\mathcal{A}$ verwenden lässt. Für $b$ wird eine Matrix-Vektor-Multiplikation mit $\mathcal{K}$ und $\hat{u}$ durchgeführt. Das Produkt wird dann mit dem Term 
@@ -329,20 +325,7 @@ Wie bereits in \ref{sec:related:sec9} beschrieben wird der der TFOC-Solver wie f
 \begin{center}
   \small   \texttt{TFOCS.optimize(SmoothQuad(b), LinopMatrix(A), ProxZero(), x0)}
 \end{center}
-\texttt{LinopMatrix(A)} ist das Matrixobjekt, in dem die Matrix standardmäßig  explizit abgespeichert wird. Es ist also nötig \texttt{LinopMatrix} durch eine neue Matrixklasse
-zu ersetzten, welche zwar gleich aufgebaut ist, aber mit einer impliziten Darstellung arbeitet. 
-In \ref{lst:3.3} wird die grobe Struktur von \texttt{LinopMatrix} gezeigt. Die neue Matrixklasse (\text{TFOCSRowMatrix}) muss somit zwei Funktionen implementieren:
-\begin{itemize}
-  \item \texttt{apply}: Die Matrix-Vektor-Multipliaktion. Eingabe ist ein DenseVector, welcher die den Vektor in \texttt{values} als Array[Double] speichert.
-  Ausgabe ist ein RDD[DenseVector], also ein als RDD verteilter DenseVector.
-  \item \texttt{t}: Die transponierte Matrix. Ein neues Matrixobjekt, für welche ebenfalls eine Matrix-Vektor-Multiplikation implementiert werden muss.
-  Für die transponierte Matrix sind die Typen RDD[DenseVector] und DenseVector vertauscht, bedeutet das die Eingabe in die Multipliaktion ein RDD[DenseVector] und
-  die Ausgabe ein DenseVector ist.
-\end{itemize}
 
-
-Um die in \ref{sec:system:sec2} vorgestellte Matrix-Vektor-Multiplikation in das apply der neuen Matrixklasse (\text{TFOCSRowMatrix}) einzubauen, 
-ist es im Grunde nur nötig die Ein- und Ausgabetypen anzupassen. Die Spalten- und Zeilenelemente werden weiterhin als Array[Double] in die neue Matrixklasse übergeben.
 
 \clearpage
 \begin{lstlisting}[caption={LinopMatrix}, label={lst:3.3}, basicstyle=\footnotesize, mathescape]
@@ -363,7 +346,20 @@ ist es im Grunde nur nötig die Ein- und Ausgabetypen anzupassen. Die Spalten- u
 \end{figure}
 
 
+\texttt{LinopMatrix(A)} ist das Matrixobjekt, in dem die Matrix standardmäßig  explizit abgespeichert wird. Es ist also nötig \texttt{LinopMatrix} durch eine neue Matrixklasse
+zu ersetzten, welche zwar gleich aufgebaut ist, aber mit einer impliziten Darstellung arbeitet. 
+In \ref{lst:3.3} wird die grobe Struktur von \texttt{LinopMatrix} gezeigt. Die neue Matrixklasse (\text{TFOCSRowMatrix}) muss somit zwei Funktionen implementieren:
+\begin{itemize}
+  \item \texttt{apply}: Die Matrix-Vektor-Multipliaktion. Eingabe ist ein DenseVector, welcher die den Vektor in \texttt{values} als Array[Double] speichert.
+  Ausgabe ist ein RDD[DenseVector], also ein als RDD verteilter DenseVector.
+  \item \texttt{t}: Die transponierte Matrix. Ein neues Matrixobjekt, für welche ebenfalls eine Matrix-Vektor-Multiplikation implementiert werden muss.
+  Für die transponierte Matrix sind die Typen RDD[DenseVector] und DenseVector vertauscht, bedeutet das die Eingabe in die Multiplikation ein RDD[DenseVector] und
+  die Ausgabe ein DenseVector ist.
+\end{itemize}
 
+
+Um die in \ref{sec:system:sec2} vorgestellte Matrix-Vektor-Multiplikation in das apply der neuen Matrixklasse (\text{TFOCSRowMatrix}) einzubauen, 
+ist es im Grunde nur nötig die Ein- und Ausgabetypen anzupassen. Die Spalten- und Zeilenelemente werden weiterhin als Array[Double] in die neue Matrixklasse übergeben.
 
 Der Vektor muss nun als DenseVector in apply übergeben werden, allerdings speichert DenseVector.values die Vektorelemente bereits als Array[Double], 
 welches wie in der üblichen Matrix-Vektor-Multiplikation verwendet werden kann. 
@@ -380,7 +376,7 @@ Um die Matrixelemente für die transponierte Matrix durch die Interaktionsfunkti
 \begin{equation}
   (A^T)_{ij} = A_{ji}
 \end{equation}
-Da die ursprüngliche Matrix $A$ durch die Interaktionsfunktion $f(x,y)$ beschrieben wird, kann die transponierte Matrix $A^T$ durch eine Interaktionsfunktionunktion definiert werden, 
+Da die ursprüngliche Matrix $A$ durch die Interaktionsfunktion $f(x,y)$ beschrieben wird, kann die transponierte Matrix $A^T$ durch eine Interaktionsfunktion definiert werden, 
 in welcher die Eingabeparameter vertauscht sind:
 \begin{equation}
   f^T(y,x) = f(x,y)

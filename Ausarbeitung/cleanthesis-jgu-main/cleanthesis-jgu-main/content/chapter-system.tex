@@ -301,15 +301,16 @@ Die Vektoren $\hat{u}$ und $\hat{q}$ werden für den letzten Schritt, das Postpr
 %ToDO: Irgendwo einbauen, dass alls mit 4/Pi (oder 8??, weiß nicht) geprefaktort wird.
 
 \subsection{Postprocessing}
-Die genaue Implementierung des Postprocessings ist für diese Arbeit nicht von besonderer Bedeutung. 
-Es werden die Werte $\phi_{\Omega}$ und $\phi_{\Sigma}$ auf die gleicher Art wie in NESSie implementiert. 
-Diese Werte können dabei helfen zu prüfen, wie gut bzw. biologisch korrekt die Vektoren $\hat{u}$ und $\hat{q}$ sind. 
-Für Genaueres siehe \cite{3}.
+
+Die Implementierung des Postprocessing basierend ebenfalls stark auf NESSie. 
+Es werden die Werte $\phi_{\Omega}$ und $\phi_{\Sigma}$ für die elektrische Potentiale auf die gleiche Art wie in NESSie berechnet.
+
+Dabei entspricht $\phi_{\Omega}$ dem Potential im Inneren des Proteins und $\phi_{\Sigma}$ dem Potential außerhalb. 
+Als Eingabe werden dabei Beobachtungspunkte $\Xi$ im Raum verwendet.
+Diese Werte helfen dabei zu überprüfen, wie biologisch korrekt die Vektoren $\hat{u}$ und $\hat{q}$ sind. 
+Da das Postprocessing für diese Arbeit nicht von besonderer Bedeutung ist wird hier nicht genauer auf die Implementierung in Scala eingegangen.
+Für Genaueres dazu, siehe \cite{3}.
 %Hier auch NESSIe-Quellcode citen
-
-
-%Implementierung von $\phi_{\Omega}$ und $\phi_{\Sigma}$ (elektrostatische Potentiale)
-
 
 
 
@@ -320,12 +321,6 @@ Als matrixfreier Solver zum lösen der Gleichungssysteme wurde sich für TFOCS e
 zum im NESSie verwendeten GRMES-Solver, weniger effizient. 
 TFOCS dient hier also nur als Platzhalter für einen effizienteren Solver wie GRMES. Dieser Abschnitt zeigt, wie die Matrix-Vektor-Multipliaktion an TFOCS
 angebunden wurde und somit auch, wie eine Anbindung an andere Solver ablaufen könnte.
-
-Wie bereits in \ref{sec:related:sec9} beschrieben wird der der TFOC-Solver wie folgt aufgerufen: 
-\begin{center}
-  \small   \texttt{TFOCS.optimize(SmoothQuad(b), LinopMatrix(A), ProxZero(), x0)}
-\end{center}
-
 
 \clearpage
 \begin{lstlisting}[caption={LinopMatrix}, label={lst:3.3}, basicstyle=\footnotesize, mathescape]
@@ -357,6 +352,11 @@ In \ref{lst:3.3} wird die grobe Struktur von \texttt{LinopMatrix} gezeigt. Die n
   die Ausgabe ein DenseVector ist.
 \end{itemize}
 
+
+Wie bereits in \ref{sec:related:sec9} beschrieben wird der der TFOC-Solver wie folgt aufgerufen: 
+\begin{center}
+  \small   \texttt{TFOCS.optimize(SmoothQuad(b), LinopMatrix(A), ProxZero(), x0)}
+\end{center}
 
 Um die in \ref{sec:system:sec2} vorgestellte Matrix-Vektor-Multiplikation in das apply der neuen Matrixklasse (\text{TFOCSRowMatrix}) einzubauen, 
 ist es im Grunde nur nötig die Ein- und Ausgabetypen anzupassen. Die Spalten- und Zeilenelemente werden weiterhin als Array[Double] in die neue Matrixklasse übergeben.

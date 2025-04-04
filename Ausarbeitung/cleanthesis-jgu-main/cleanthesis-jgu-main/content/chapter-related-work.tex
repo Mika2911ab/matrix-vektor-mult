@@ -268,19 +268,54 @@ Potential $\phi_\Omega$ im Lösungsmittel. Der genaue Ablauf des Postprocessing 
 
 \section{Kollokationsverfahren}
 \label{sec:related:sec4}
+In diesem Abschnitt wird gezeigt wie die Integrale der Interaktionsfunktionen für $V$ und $K$ effizient gelöst werden können. 
+Dafür wird das \textit{Kollokationsverfahren}, beschrieben in \cite{4} 6.4., verwendet.
+Da die direkte Berechnung der Integrale kompliziert ist, wird eine Fallunterscheidung von vier Fällen abhängig von der Position des Punktes $\xi_i$ zum 
+Dreieck $\tau_j$ durchgeführt.
 
-In diesem Abschnitt wird gezeigt wie die Integrale der Interaktionsfunktionen für $V$ und $K$ effizient gelöst werden können. Dafür wird das \textit{Kollokationsverfahren},
-beschrieben in \cite{4} 6.4., verwendet.
-Da die direkte Berechnung der Integrale kompliziert ist, wird eine Fallunterscheidung von vier Fällen durchgeführt.
-
-\textbf{Fall 1:} $\xi_i$ fällt mit einem Eckpunkt $A$ des Dreiecks $\tau_j$ zusammen:\\
+\textbf{Fall 1:} $\xi_i$ liegt auf einem Eckpunkt $A$ des Dreiecks $\tau_j$:\\
 In diesem Fall lassen sich die Elemente von $V$ wie folgt berechnen (\cite{4} Gleichung 32): 
 \begin{equation}
     \label{eq:2.10}
     (V)_{ij} = \frac{h}{8\pi} \ln \left( \frac{1 + \sin \varphi}{1 - \sin \varphi} \right) \Bigg|_{\varphi_1}^{\varphi_2}
 \end{equation}
+
+\clearpage
+\begin{figure}[htbp]
+    \centering
+
+    \begin{subfigure}[b]{0.41\textwidth}
+        \includegraphics[width=\textwidth]{Fall1.png}
+        \caption{Fall 1}
+        \label{fig:fall1}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.45\textwidth}
+        \includegraphics[width=\textwidth]{Fall2.png}
+        \caption{Fall 2}
+        \label{fig:fall2}
+    \end{subfigure}
+    
+    \vspace{0.5cm}
+
+    \begin{subfigure}[b]{0.47\textwidth}
+        \includegraphics[width=\textwidth]{Fall3.png}
+        \caption{Fall 3}
+        \label{fig:fall3}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.50\textwidth}
+        \includegraphics[width=\textwidth]{Fall4.png}
+        \caption{Fall 4}
+        \label{fig:fall4}
+    \end{subfigure}
+    
+    \caption{Unterschiedliche Fälle zur Position von $\xi_i$ relativ zum Dreieck $\tau_j$ (blau gekennzeichnet)}
+    \label{fig:alle_faelle}
+\end{figure}
+
 Dabei ist $h$ die Länge der Linie $l$, die von $A$ ($A = \xi_i$) senkrecht zur gegenüberliegenden Kante von $\tau_j$ verläuft. $\varphi_1$ und $\varphi_2$ sind die Winkel zwischen $l$ und 
-den beiden Kanten von $\tau_j$.
+den beiden Kanten von $\tau_j$ (Abb. \ref{fig:fall1}).
 
 \textbf{Fall 2:} $\xi_i$ liegt auf einer Geraden, die senkrecht zur Ebene die durch $\tau_j$ gebildet wird verläuft und durch einen Eckpunkt $A$ von $\tau_j$ geht:\\ 
 Im zweiten Fall lassen sich die Elemente von $V$ wie folgt berechnen (\cite{4} Gleichung 33): 
@@ -292,7 +327,8 @@ Im zweiten Fall lassen sich die Elemente von $V$ wie folgt berechnen (\cite{4} G
     \right) \Bigg|_{\varphi_1}^{\varphi_2} 
     + \frac{d}{4\pi} \left( \arcsin (\chi \sin \varphi) - \varphi \right) \Bigg|_{\varphi_1}^{\varphi_2}.
 \end{equation}
-$h$, $\varphi_1$ und $\varphi_2$ sind wie in Fall 1 definiert. $d$ ergibt sich aus der Distanz von $\xi_i$ und $A$. Außerdem gilt $\chi^2 = d^2/(d^2+h^2)$.
+$h$, $\varphi_1$ und $\varphi_2$ sind wie in Fall 1 definiert. $d$ ergibt sich aus der Distanz von $\xi_i$ und $A$ (Abb. \ref{fig:fall2}). 
+Außerdem gilt $\chi^2 = d^2/(d^2+h^2)$.
 
 \textbf{Fall 3:} $\xi_i$ liegt in der Ebene die durch das Dreieck $\tau_j$ gebildet wird:\\
 In diesem Fall lassen sich die Elemente von $V$ wie folgt berechnen (\cite{4} Gleichung 34): 
@@ -300,8 +336,8 @@ In diesem Fall lassen sich die Elemente von $V$ wie folgt berechnen (\cite{4} Gl
     (V)_{ij} = 
     \int_{\triangle \xi_iBC} + \int_{\triangle \xi_iAB} - \int_{\triangle \xi_iAC}.
 \end{equation}
-Hierbei bezeichnet $\triangle \xi_iAB$ das Dreieck, welches durch die Punkte $\xi_i,A,B$ aufgespannt wird.
-Die drei Integrale lassen sich durch Gleichung \ref{eq: 2.10} bestimmen, weshalb hier Fall 3 auf Fall 1 reduziert wurde. 
+Hierbei bezeichnet $\triangle \xi_iAB$ das Dreieck, welches durch die Punkte $\xi_i,A,B$ aufgespannt wird (Abb. \ref{fig:fall3}).
+Die drei Integrale lassen sich durch Gleichung \ref{eq:2.10} bestimmen, weshalb hier Fall 3 auf Fall 1 reduziert wurde. 
 
 \textbf{Fall 4:} Allgemeine Lage von $\xi_i$. Die Fälle 1,2 und 3 treffen nicht zu:\\
 Im letzten Fall lassen sich die Elemente von $V$ wie folgt berechnen (\cite{4} Gleichung 35): 
@@ -309,8 +345,8 @@ Im letzten Fall lassen sich die Elemente von $V$ wie folgt berechnen (\cite{4} G
     (V)_{ij} = 
     - \int_{\triangle \xi_i'BC} + \int_{\triangle \xi_i'AB} - \int_{\triangle \xi_i'AC}.
 \end{equation}
-Dabei ist $\xi_i'$ die Projektion des Punktes $\xi_i$ auf die Ebene die durch das Dreieck $\tau_j$ gebildet wird. 
-Hier lassen sich die Integrale durch Gleichung \ref{eq: 2.11} aus Fall 2 bestimmen.
+Dabei ist $\xi_i'$ die Projektion des Punktes $\xi_i$ auf die Ebene die durch das Dreieck $\tau_j$ gebildet wird (Abb. \ref{fig:fall4}). 
+Hier lassen sich die Integrale durch Gleichung \ref{eq:2.11} aus Fall 2 bestimmen.
 
 \fcolorbox{yellow}{yellow}{%
 \parbox{\textwidth}{%

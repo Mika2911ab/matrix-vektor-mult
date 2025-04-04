@@ -82,14 +82,19 @@ lassen und ab welcher Clustergröße sich der Kommunikations-Overhead negativ
 bemerkbar macht. Auch Tests mit größeren Matrizen, die lokal nicht mehr verarbeitet 
 werden können, wären dann möglich.
 
-Die Entwicklung und Einbindung eines leistungsährigeren matrixfreien Solvers wie GRMES
-könnte die Performance zum Löse der Gleichungssysteme deutlich verbessern.
+Die Entwicklung und Einbindung eines leistungsfährigeren matrixfreien Solvers wie GRMES
+könnte die Performance zum Lösen der Gleichungssysteme deutlich verbessern.
 Dies wird beim Vergleich mit NESSie klar, da der dort verwendete Solver deutlich weniger
 Iterationen benötigt um eine Lösung zu finden. Derzeit ist TFOCS nicht geeignet, um 
-große Systeme effizient zu lösen.
+große Gleichungssysteme dieser Art effizient zu lösen.
 
-%Abschluss schreiben 
-
+\section{Schluss}
+Abschließend lässt sich sagen, dass im Rahmen dieser Arbeit erfolgreich gezeigt werden konnte, 
+wie sich die Matrix-Vektor-Multiplikation für implizite Matrizen in Apache Spark umsetzen lässt.
+Auch wenn die implementierte Lösung bezüglich der Laufzeit schlechter als NESSie performt hat, zeigt
+sie dennoch, dass die korrekte verteilte Berechnung mit Spark möglich ist.
+Zudem bildet diese Arbeit eine Grundlage, welche beispielsweise durch die Entwicklung eines neuen Solvers
+erweitert werden kann.
 %Neuen Solver für Spark implementieren der weniger Iterationen braucht. GRMES?
 %Solver der weniger collect-Aufrufe benötigt (wenn möglich)
 %Arcsin optimieren: Viele Asin Aufrufe nötig, Asin ist selbst mit FastMath deutlich langsamer als in Julia

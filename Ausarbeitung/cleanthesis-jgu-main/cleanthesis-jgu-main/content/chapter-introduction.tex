@@ -3,51 +3,72 @@
 \chapter{Einleitung}
 \label{sec:intro}
 
-- Weiß noch nicht so ganz was hier hinsoll
 
 \section{Motivation und Problemstellung}
-\label{sec:intro:motivation}
-\noindent\textbf{Worum geht es überhaupt?}
-\begin{itemize}
-    \item Matrix-Vektor-Mult mit Spark (und Scala) für implizite Matrizen
-    \item implizite Matrizen: Matrizen die zu groß sind zum expliziten Speichern. Nur die Funktion um die Werte zu bestimmen wird abgespeichert
-    \item Es existiert eine Refernzimplimentierung mit Julia und CUDA, ist das mit Spark besser?
-\end{itemize}
+Eine Matrix-Vektor-Multiplikation für eine große, explizit gespeicherte Matrix erfordert sehr viel Speicher,
+da jedes Matrixelement im Speicher liegen muss. Für sehr große Matrizen kann es daher unpraktikabel sein,
+sie auf diese Art darzustellen, gerade wenn die Matrizen dicht besetzt sind. 
 
-\noindent\textbf{Auf was wird das Ganze angewendet?}
-\begin{itemize}
-    \item solvers for local protein electrostatics computations in structured solvents (NESSie)
-    \item Die Systemmatrizen sind teilweise extrem groß ($60k \cdot 60k = 3,6Mrd$)
-    \item Dafür müssen Gleichungssysteme gelöst werden
-    \item Zum lösen der LGS braucht es Solver die wiederholt Matrix-Vektor-Mults durchführen
-\end{itemize}
+Durch eine implizite Darstellung der Matrizen ist es möglich, die Werte dynamisch anhand einer Funktion
+zu bestimmen.
+Die Matrix liegt somit niemals vollständig im Speicher, wodurch selbst sehr große Matrizen
+problemlos im Speicher liegen können und die Elemente nur wenn nötig berechnet werden. 
+Diese Technik ermöglicht es, auch sehr große Gleichungssysteme effizient zu lösen, bei denen herkömmliche
+Methoden aufgrund der hohen Speicherkosten schnell auf Probleme stößen würden.
+
+Ein Anwendungsbeispiel für diese Art von Problemen ist die lokale Berechnung des elektrostatischen
+Potentials eines Proteins in einem Lösungsmittel. 
+Dieses Problem lässt sich durch die Diskretisierung der Proteinoberfläche und durch den Einsatz der 
+Randelementmethode in zwei lineare Gleichungssysteme überführen. 
+Die resultierenden Gleichungssysteme sind typischerweise sehr groß und dichtbesetzt.
+
+Eine bereits bestehende Lösung für das beschriebene Problem ist die NESSie-Bibliothek, welche für diese Arbeit
+als Referenzimplementierung dient. NESSie nutzt bereits eine implizite Matrixdarstellung und kann dadurch die
+Gleichungssysteme effizient lösen, allerdings beschränkt auf die Ressourcen eines einzelnen Rechners.
+
+Diese Arbeit widmet sich der Frage, wie gut sich dieses Problem auf eine verteilte Umgebung übertragen lässt.
+Dafür wurde eine eigene Implementierung in Scala entwickelt, welche sich zwar an  NESSie orientiert, 
+allerdings vollständig auf Apache Spark basiert.
+Spark ist Framework, welches es ermöglicht große Datenmengen verteilt übere mehrere Rechenknoten zu verarbeiten.
+Die Nutzung von Spark ist hier vielversprechend, da die Rechenlast auf mehrere Maschienen verteilt werden kann,
+was durch die bisher implementierten Bibliotheken zu diesem Problem nicht möglich war.
+
+Das Ziel dieser Arbeit ist es also, zu untersuchen, ob sich durch die verteilte Ausführung mit Spark Vorteile gegenüber der bisherigen 
+NESSie-Implementierung ergeben. 
+Im Zentrum stand dabei die Entwicklung einer eigenen 
+Matrix-Vektor-Multiplikation welche verteilt arbeitet. Da die Solver diese Multiplikation wiederholt aufrufen
+bildet sie den Kern dieser Arbeit.
+
+Die hier entwickelte Matrix-Vektor-Multiplikation wurde an den bereits bereits exisiterenden Solver TFOCS angebunden,
+welcher ebenfalls vollständig auf Spark basiert. Da dieser ausschließlich über die Multiplikation mit der impliziten
+Matrix kommunziert ist es möglich TFOCS zu nutzen, ohne jemals die gesamte Matrix abzuspeichern.
 
 
-\section{Results}
-\label{sec:intro:results}
-\colorbox{yellow}{Hier schon Results???}
-\\
-\noindent\textbf{Ergebnisse kurz Zusammenfassen}
-\begin{itemize}
-    \item Spark ist langsamer als Julia: Solver braucht deutlich mehr Iteration, asin, collect
-    \item Spark Ergebnisse aber nicht falsch (scheinbar)
-    \item Kann noch optimiert werden: Solver, asin
-\end{itemize}
+\section{Ergebnisse}
 
-\subsection{Some References}
-\label{sec:intro:results:refs}
-\colorbox{yellow}{Was soll hier rein?} \\
-\colorbox{yellow}{Hier NESSie erklären oder später in Related Work???}
+In mehreren Tests wurde die Spark-basierte Lösung mit NESSie vergleichen.
+Dabei stellte sich heraus, dass die Ergebnisse der verteilten Matrix-Vektor-Multiplikation korrekt waren und mit den
+NESSie-Ergebnissen übereinstimmten.
+Allerdings war Spark in allen Tests langsamer als NESSie.
+Dies liegt unter anderem an dem verteilten Overhead, aber auch daran, dass die Tests nur in einer lokal
+Umgebung durchgeführt wurden. Eine reale Ausführung auf einem echten Cluster mit mehreren Rechnern konnte im Rahmen 
+dieser Arbeit nicht umgesetzt werden.
+Darüber hinaus wurde in der Analyse deutlich, dass durch den wiederholten Aufruf von asin in den Interaktionsfunktion
+ein starker Laufzeitunterschied enstand, da die asin-Berechnung in NESSie bzw. Julia, deutlich effizienter als in Scala
+ist.
 
-\subsubsection{Methodology}
-\colorbox{yellow}{Was soll hier rein?}
+Außerdem hat sich gezeigt, dass der verwendete Solver TFOCS nicht für dieses Problem geeignet ist, da er deutlich mehr
+Iterationen zum finden einer Lösung benötigte, als der in NESSie genutzte Solver. 
 
+\section{Aufbau}
+Kapitel \ref{sec:related} behandelt die theoretischen Grundlagen. 
+Dazu gehört eine Einführung in Apache Spark und NESSie, 
+sowie die formale Beschreibung der zugrunde liegenden Gleichungssysteme und eine genauere Definition impliziter Matrizen.
 
-\section{Thesis Structure}
-\label{sec:intro:structure}
-\begin{itemize}
-    \item Aufbau der Thesis
-    \item Wo steht was
-    \item Jedes Kapitel kurz zusammenfassen
-    \item Eher gegen Ende machen
-\end{itemize}
+Kapitel \ref{sec:system} beschreibt die Umsetzunf der verteilten Matrix-Vektor-Multiplikation in Spark, sowie die 
+Implementierung der lokalen Protein-Elektrostatik-Berechnung und der Anbindung an den TFOC-Solver.
+
+Kapitel \ref{sec:concepts} enthält die Auswertung der durchgeführten Tests. 
+Die Spark-Implementierung wird dabei mit der NESSie verglichen. Dabei wird ein besonders Augenmerk auf die Laufzeit gelegt.
+
+Kapitel \ref{sec:conclusion} fasst die Ergebnisse der Arbeit zusammen und gibt einen Ausblick auf mögliche Weiterentwicklungen.

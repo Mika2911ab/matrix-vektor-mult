@@ -143,13 +143,15 @@ Für eine Interaktionsmatrix $K$ mit der Große $20k \times 20k$ liese sich beis
     \toprule
     \textbf{Wert} & \textbf{RMSE(Spark, NESSie)} \\
     \midrule
-    V $\cdot$ Ones          & $1.99707009718347e^{-12}$ \\
-    K $\cdot$ Ones          & $1.7068121422785437e^{-14}$ \\
-    Umol                    & $5.736021134955752e^{-17}$ \\
-    Qmol                    & $1.7061108254128624e^{-17}$ \\
-    1.LGS: b                 & $3.704446704481415e^{-15}$ \\
-    1.LGS: A $\cdot$ Ones    & $3.04351129969548e^{-14}$ \\
-    2.LGS: b                 & $2.106132647232287e^{-15}$ \\
+    $V \cdot Ones$          & $1.997070e^{-12}$ \\
+    $K \cdot Ones $         & $1.706812e^{-14}$ \\
+    $Umol$                    & $5.736021e^{-17}$ \\
+    $Qmol$                    & $1.706111e^{-17}$ \\
+    1.LGS: $b$                & $3.704447e^{-15}$ \\
+    1.LGS: $A \cdot Ones$   & $3.043511e^{-14}$ \\
+    2.LGS: $b$                & $2.106133e^{-15}$ \\
+    $\phi_{\Omega}$         & $7.517643e^{15}$ \\
+    $\phi_{\Sigma}$         & $2.775644e^{15}$ \\
     \bottomrule
     \end{tabular}
     \caption{Vergleiche der Spark- und NESSie-Ergebnisse anhand des RMSEs. System: 2lzx-5k}
@@ -226,6 +228,7 @@ implementiert sind.
     \midrule
     \midrule
     2h1l-200k & 200\,580 & K & \textit{10062.11} & \textit{\textbf{10050.96}} & \textbf{39.8 MiB} \\
+              &          & V & \textit{10447.77} & \textit{\textbf{10425.07}} & \textbf{39.8 MiB} \\
     \bottomrule
     \end{tabular}
     \caption{Matrix-Vektor-Mult-Benchmark}
@@ -317,6 +320,11 @@ Statt Double-Werten wird hier aber die eigene Dreiecksklasse verwendet, welche d
              &   &        & \textbf{1.91}    &      & \\
     \addlinespace
              & 1 & 226.43 &                  &      & \\
+    \midrule
+    2h1l-200k & 8 & 10050.96 & 4 $\rightarrow$ 8: &  &  \\
+              &   &          & \textbf{1.39}               &  &  \\
+    \addlinespace
+              & 4 & 14037.14 &  & & \\
 
     \bottomrule
     \end{tabular}
@@ -331,7 +339,8 @@ Da das verwendete System nur über 8 Threads verfügt, konnten die Tests nur bis
 Die Ergebnisse zeigen, dass mit zunehmender Anzahl an Partitionen die Laufzeit deutlich reduziert werden kann. 
 Der Speedup verhält dabei jedoch nicht linear. 
 Während sich von 1 auf 2 Partitionen noch ein starker Speedup von 1.91 ergibt, sinkt der Zugewinn bei weiterer Parallelisierung ab. 
-Von 4 auf 8 Partitionen beträgt der Speedup nur noch 1.38.
+Von 4 auf 8 Partitionen beträgt der Speedup nur noch 1.38. 
+Das gilt auch für das größte Dataset. Dort betrug der Speedup von 4 auf 8 Partitionen 1.39.
 
 Dies liegt unter anderem daran, dass der Overhead für die Koordination zwischen den Partitionen mit zunehmender Parallelität steigt.
 Auf einem System mit mehr verfügbaren Threads könnte man genauer untersuchen, ab welcher Partitionsanzahl eine weitere verteilung nichtmehr sinnvoll wäre.
@@ -453,10 +462,8 @@ indem die Anzahl an Multiplikationen reduziert wird.
 
 
 
-\subsection{Skalierung}
-%ToDo: Wie gut sklaiert der Stuff, testen. ODER: Das weglassen, vllt ist nur MVM Skalierung betrachten
+%\subsection{Skalierung}
 %Erstmal nicht so wichtig.
-
 
 
 \subsection{Vergleich mit NESSie}
@@ -512,3 +519,29 @@ Wie bereits erwähnt diente TFOCS hier nur als Platzhalter für einen sinnvoller
 
 
 \section{Postprocessing}
+
+Zur Validierung der Ergebnisse wurde ein Vergleich der Oberflächenenergien $\phi_{\Sigma}$ mit NESSie für das Dataset 2lzx-5k durchgeführt.
+Dafür wurde eine Ebene unterhalb des Proteins als Beobachtungspunkte $\Xi$  gewählt, für welche die elektrostatische Energie $\phi_{\Sigma}$ berechnet und 
+visualisiert wurde. 
+Die Ergebnisse sind in Abbildung \ref{fig:phiSigma_nessie} (NESSie) und \ref{fig:phiSigma_tfocs} dargestellt. 
+Es zeigt sich, dass die berechneten Werte für $\phi_{\Sigma}$ nahzu identisch sind. 
+Dies war aufgrund den niedrigen RMSE zwischen NESSie und TFOCS für $\hat{u}$ und $\hat{q}$ zu erwarten.
+
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.45\textwidth}
+      \includegraphics[width=\textwidth]{Post_nessie_result.png}
+      \caption{Ergebnisse von NESSie}
+      \label{fig:phiSigma_nessie}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.45\textwidth}
+      \includegraphics[width=\textwidth]{Post_tfocs_result.png}
+      \caption{Ergebnisse des eigenen TFOCS-Solvers}
+      \label{fig:phiSigma_tfocs}
+    \end{subfigure}
+    \caption{Vergleich der berechneten elektrostatischen Energie $\phi_{\Sigma}$ auf einem 40×40-Gitter unterhalb des Proteins.}
+    \label{fig:phiSigma_comparison}
+\end{figure}
+  

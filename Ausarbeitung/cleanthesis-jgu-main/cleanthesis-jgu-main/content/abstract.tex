@@ -11,18 +11,19 @@
 
 Diese Arbeit befasst sich mit der Frage, wie sich rechenintensive Matrix-Vektor-Multiplikationen effizient verteilen lassen, 
 wenn die genutzten Matrizen nicht explizit im Speicher vorliegen.
-Solche Berechnungen treten beispielsweise bei der Simulation von Protein-Elektrostatik mit der Randelementmethode auf, da dort große, dichtbesetzte Gleichungssysteme
+Solche Berechnungen treten bei der Simulation von Protein-Elektrostatik mit der Randelementmethode auf, da dort große, dichtbesetzte Gleichungssysteme
 gelöst werden müssen.
 Ziel dieser Arbeit ist es für dieses Problem eine speicher- und laufzeiteffiziente Lösung zu entwickeln, 
 die für eine Berechnung auf verteilten Systemen ausgelegt ist.
 
 Dazu wurde eine eigene Implementierung in Scala entwickelt, die das Framework Apache Spark nutzt, um die Berechnung auf mehrere Knoten zu verteilen.
 Die Matrix wird dabei implizit durch eine Funktion beschrieben, sodass sich die Speicherkosten stark reduzieren lassen.
-Diese Arbeit zeigt wie für diese Matrizen eine effiziente Matrix-Vektor-Multiplikation implementiert wurde, und wie diese an einen bereits besteheden Solver für
+Diese Arbeit zeigt wie für diese Matrizen eine effiziente Matrix-Vektor-Multiplikation implementiert wurde, und wie diese an einen bereits bestehenden Solver für
 Gleichungssysteme angebunden wurde.
 
-In Tests mit verschiedenen Datasets konnte gezeigt werden, dass die Implementierung korrekt funktioniert und große Datensätze effizient verarbeitet werden können.
-Im direkten Vergleich mit dem bereits bestehenden Bibliothek NESSie zeigte sich jedoch, dass die Spark-Implementierung im Bezug auf die Laufzeit schlechter 
+In Tests mit verschiedenen Datasets konnte gezeigt werden, dass die Implementierung korrekt funktioniert und dass auch für große Datensätze das 
+Matrix-Vektor-Produkt effizient berechnet werden kann.
+Im direkten Vergleich mit der bereits bestehenden Bibliothek NESSie zeigte sich jedoch, dass die Spark-Implementierung im Bezug auf die Laufzeit schlechter 
 performt. Allerdings waren die Tests nicht in der Lage, dass gesamte Potential der verteilten Berechnung mit Spark zu untersuchen.
 Die Ergebnisse legen nahe, dass durch eine Optimierung mathematischer Operationen und den Einsatz eines effizienteren Solvers, sich die Performance dieser 
 Spark-Implementierung deutlich steigern lässt.

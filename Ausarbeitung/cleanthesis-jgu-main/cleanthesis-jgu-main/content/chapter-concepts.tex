@@ -2,8 +2,9 @@
 %
 \chapter{Ergebnisse}
 \label{sec:concepts}
+
 In diesem Kapitel wird die Performance der implementierten Methoden vorgestellt. Dabei wird ein besonderes Augenmerk auf die Laufzeit und den Speicherverbrauch gelegt.
-Zudem wird der Einfluss der langsamen Arcsin-Berechnung erläutert und die Korrektheit der Berechnungen anhand der RMSEs dargestellt.    
+Zudem wird der Einfluss der langsamen Arcsin-Berechnung erläutert und die Korrektheit der Berechnungen anhand des RMSEs dargestellt.    
 
 \section{System-Spezifikationen}
 Die Experimente wurden auf einem lokalen Gerät durchgeführt. 
@@ -16,16 +17,22 @@ Die Spezifikationen des verwendeten Rechners sind die folgenden:
     \item \textbf{Betriebssystem}: Windows 11 Home
     \item \textbf{Scala Version}: 2.12.19
     \item \textbf{Apache Spark Version}: 3.5.2
-    \item \textbf{Ausführungsmodell}: lokaler Modus (\texttt{local[*]})
+    \item \textbf{Ausführungsmodell}: lokaler Modus (\lstinline{local[*]})
     \item \textbf{Anzahl Partitionen}: 8
     \item \textbf{Julia Version}: 1.11.1
 \end{itemize}
 
 
 
-\section{Arcsin-Benchmark}
+\section{\lstinline{asin}-Benchmark}
 \label{sec:concepts:asinBench}
+%ToDo: Macht die Tabelle "andersrum" mehr Sinn???? Und Gesamtlaufzeit weglassen?? Neu machen!!!?
+Wie bereits in \ref{sec:system:sec3.1} beschrieben stellte sich heraus, dass die Berechnung von \lstinline{asin}, zum bestimmen eines Matrix-Vektor-Produkts
+mit den Interaktionsmatrizen $\mathcal{V}$ und $\mathcal{K}$, einen großen Teil der Laufzeit ausmacht.
+Tabelle \ref{tab:vergleich_laufzeiten} zeigt den genauen Laufzeitunterschied zwischen den \lstinline{asin}-Berechnungen von scala.math, FastMath und der Berechnung in Julia.
+Lst. \ref{lst:asinPseudo} stellt in Pseudocode dar, wie die Werte in Tab. \ref{tab:vergleich_laufzeiten} bestimmt wurden.
 
+\clearpage
 \begin{table}[h]
     \centering
     \small
@@ -45,7 +52,6 @@ Die Spezifikationen des verwendeten Rechners sind die folgenden:
     \caption{Vergleich der durchschnittlichen $arcsin$-Laufzeiten von scala.math, \\FastMath und Julia}
     \label{tab:vergleich_laufzeiten}
 \end{table}
-
 \begin{lstlisting}[caption={Pseudocode des $arcsin$-Benchmarks}, label={lst:asinPseudo}, basicstyle=\footnotesize]
     numIter = 1000000
     times = Seq()
@@ -58,7 +64,6 @@ Die Spezifikationen des verwendeten Rechners sind die folgenden:
         times += (endTime - startTime)
     avgDurration = times.sum / 10
 \end{lstlisting}
-
 \begin{table}[h]
     \centering
     \small
@@ -79,7 +84,6 @@ Die Spezifikationen des verwendeten Rechners sind die folgenden:
     \caption{Einfluss von Arcsin in der Interaktionsfunktion von K auf die Performance der Matrix-Vektor-Multiplikation}
     \label{tab:arcsin}
 \end{table}
-
 \vspace{-1.8em}
 \noindent 
 \footnotesize
@@ -87,46 +91,45 @@ Die Spezifikationen des verwendeten Rechners sind die folgenden:
 \textsuperscript{**} Durchschnittliche Laufzeit der Multiplikation von 5 Durchführungen (ohne Overhead). \\
 \textsuperscript{***} Geschätzte Laufzeit der Multiplikation mit Julia's \texttt{arcsin}, wobei die $arcsin$-Berechnung 5-mal schneller ist
 \normalsize
-%ToDo: Macht die Tabelle "andersrum" mehr Sinn???? Und Gesamtlaufzeit weglassen?? Neu machen!!!?
 
-Wie bereits in \ref{sec:system:sec3.1} beschrieben stellte sich heraus, dass die Berechnung von $arcsin$, zum bestimmen eines Matrix-Vektor-Produkts
-mit den Interaktionsmatrizen $\mathcal{V}$ und $\mathcal{K}$, einen großen Teil der Laufzeit ausmacht.
-Tabelle \ref{tab:vergleich_laufzeiten} zeigt den genauen Laufzeitunterschied zwischen den $arcsin$-Berechnungen von scala.math, FastMath und der Berechnung in Julia.
-Lst. \ref{lst:asinPseudo} stellt in Pseudocode dar, wie die Werte in Tab. \ref{tab:vergleich_laufzeiten} bestimmt wurden.
-Zum bestimmen der durchschnittlichen Gesamtlaufzeiten wurde eine Array mit eine Millionen zufälligen Werten zwischen $-1$ und $1$ genutzt, da dies der Wertebereich von $arcsin$ ist.
-Für alle Werte in diesem Array wurde 10-mal der $arcsin$ berechnet und die durchschnittliche Laufzeit der 10 Berechnungen bestimmt. Das wurde 6-mal wiederholt.
+
+
+Um die durchschnittlichen Gesamtlaufzeiten zu bestimmen wurde eine Array mit eine Millionen zufälligen Werten zwischen $-1$ und $1$ genutzt, da dies der Wertebereich von $\arcsin$ ist.
+Für alle Werte in diesem Array wurde 10-mal der \lstinline{asin} aufgerufen und die durchschnittliche Laufzeit der 10 Berechnungen bestimmt. 
+Das wurde 6-mal wiederholt.
 Die in Tab. \ref{tab:vergleich_laufzeiten} gezeigten durchschnittlichen Gesamtlaufzeiten entsprechen also der durchschnittlichen Zeit von 10 Berechnungen in denen jeweils eine Millionen 
-mal $arcsin$ aufgerufen wurde. 
+mal \lstinline{asin} aufgerufen wurde. 
 
-Diese Vorgehensweise wurde gewählt, um eine möglichst vergleichsbare Bewertung der $arcsin$-Performance zu ermöglichen. Durch die Verwendung einer großen Stichprobe von zufälligen
-Werten wird sichergestellt, dass nahzu alle möglichen Eingabewerte gleichmäßig berücksichtigt werden. Die zehnfache Wiederholung der Berechnung mit neuen Werten reduziert die
-zufällige Schwankungen, welche durch die sechsfache Durchführung der gesammten Berechnung noch weiter minimiert wird.
+Diese Vorgehensweise wurde gewählt, um eine möglichst vergleichsbare Bewertung der \lstinline{asin}-Performance zu ermöglichen. 
+Durch die Verwendung einer großen Stichprobe von zufälligen Werten wird sichergestellt, dass nahzu alle möglichen Eingabewerte gleichmäßig berücksichtigt werden. 
+Die zehnfache Wiederholung der Berechnung mit neuen Werten reduziert die zufällige Schwankungen, welche durch die sechsfache Durchführung der gesammten Berechnung noch weiter minimiert wird.
 
-Die Ergebnisse zeigen nun, dass die $arcsin$-Berechnung in scala.math etwa 15-mal langsamer ist, als die Berechnung in Julia, welche in NESSie verwendet wird.
-Es wurden mehrere Alternativen zu scala.math getestet, wobei sich FastMath aus Apache Commons Math als performanteste Alterantive herausgestellt hat. FastMath.asin ist den Tests etwa 
-dreimal schneller als scala.math. Um sicherzustellen, dass die Ergebnisse die FastMath liefert nicht zu ungenau sind, wurde der RMSE zwischen scala.math und FastMath für eine Million 
+Die Ergebnisse zeigen nun, dass die \lstinline{asin}-Berechnung in scala.math etwa 15-mal langsamer ist, als die Berechnung in Julia, welche in NESSie verwendet wird.
+Es wurden mehrere Alternativen zu scala.math getestet, wobei sich FastMath aus Apache Commons Math als performanteste Alternative herausgestellt hat. 
+\lstinline{FastMath.asin} ist den Tests etwa dreimal schneller als \lstinline{scala.math.asin}. 
+Um sicherzustellen, dass die Ergebnisse die FastMath liefert nicht zu ungenau sind, wurde der RMSE zwischen scala.math und FastMath für eine Million 
 zufällige Werte berechnet.
 
-Dabei stelle sich heraus, dass der RMSE zwischen den beiden $arcsin$-Berechnungen bei etwa $3.73e^{-17}$ liegt, was zeigt, dass die Ergebnisse aus FastMath sehr 
-genau sind. Dennoch ist die Berechnung in Julia im Vergleich zur FastMath-Berechnung etwa 5-mal schneller.
+Dabei stelle sich heraus, dass der RMSE zwischen den beiden \lstinline{asin}-Berechnungen bei etwa $3.73e^{-17}$ liegt, was zeigt, dass die Ergebnisse aus FastMath sehr genau sind. 
+Dennoch ist die Berechnung in Julia im Vergleich zur FastMath-Berechnung etwa 5-mal schneller.
 
 
-Um den Einfluss der \textit{arcsin}-Berechnung auf die Laufzeit zu untersuchen, wurde die Dauer der Matrix-Vektor-Multiplikation mit und ohne \textit{arcsin}-Aufrufen für vier 
+Um den Einfluss der \lstinline{asin}-Berechnung auf die Laufzeit zu untersuchen, wurde die Dauer der Matrix-Vektor-Multiplikation mit und ohne \lstinline{asin}-Aufrufe für vier 
 unterschiedlich große Matrizen gemessen. 
-Die Ergebnisse sind in Tabelle~\ref{tab:arcsin} zusammengefasst.
-Dabei zeigt sich, dass die \textit{arcsin}-Berechnung je nach Matrixgröße zwischen 50\% und 85\% der Laufzeit der Multiplikation mit $K$ beansprucht. 
+Die Ergebnisse sind in Tabelle \ref{tab:arcsin} zusammengefasst.
+Dabei zeigt sich, dass die \lstinline{asin}-Berechnung je nach Matrixgröße zwischen 50\% und 85\% der Laufzeit der Multiplikation mit $K$ beansprucht. 
 Da die Matrix $V$ nach demselben Prinzip aufgebaut ist wie $K$, lässt sich dieses Verhältnis auch auf $V$ übertragen.
 
-Zudem enthält Tabelle \ref{tab:arcsin} eine Schätzung der Laufzeit, die sich ergeben würde, wenn die \textit{arcsin}-Berechnung mit einer ähnlichen Effizienz wie in Julia durchgeführt 
+Zudem enthält Tabelle \ref{tab:arcsin} eine Schätzung der Laufzeit, die sich ergeben würde, wenn die \lstinline{asin}-Berechnung mit einer ähnlichen Effizienz wie in Julia durchgeführt 
 werden würde. 
 Diese geschätzte Zeit wurde mit der Formel
 \begin{equation}
     \frac{ma - oa}{5} -oa
 \end{equation}
-berechnet, wobei $ma$ die ursprüngliche Laufzeit mit \textit{arcsin} und $oa$ die Laufzeit ohne \textit{arcsin} darstellt. 
-Der Faktor $5$ basiert auf der Beobachtung, dass Julia die \textit{arcsin}-Berechnung etwa fünfmal schneller ausführt als FastMath.
+berechnet, wobei $ma$ die ursprüngliche Laufzeit mit \lstinline{asin} und $oa$ die Laufzeit ohne \lstinline{asin} darstellt. 
+Der Faktor $5$ basiert auf der Beobachtung, dass Julia die \lstinline{asin}-Berechnung etwa fünfmal schneller ausführt als FastMath.
 
-Die Ergebnisse zeigen, dass eine effizientere $arcsin$-Funktion wie in Julia die Laufzeit je nach Matrixgröße deutlich verbessern könnte.
+Die Ergebnisse zeigen, dass eine effizientere \lstinline{asin}-Funktion wie in Julia die Laufzeit je nach Matrixgröße deutlich verbessern könnte.
 Für eine Interaktionsmatrix $K$ mit der Große $20k \times 20k$ liese sich beispielsweise die Laufzeit der Berechnung eines Matrix-Vektor-Produkts um etwa 70\% verkürzen.
 
 
@@ -164,16 +167,15 @@ Der \textit{Root Mean Square Error} (RMSE) ist ein Maß für den durchschnittlic
 \begin{equation}
   RMSE = \sqrt{\sum_{i=1}^{n} \frac{(\hat{y}_i - y_i)^2}{n}}
 \end{equation}
-
-%ToDo: y* und y genauer erklären?
+, wobei $y$ und $\hat{y}$ den beiden Vektoren sind.
 
 Für ein Testsystem wurden sämtliche in Tabelle \ref{tab:RMSE} aufgeführten Werte mit den entsprechenden Ergebnissen aus NESSie anhand des RMSEs verglichen.
 Ziel war es, durch einen niedrigen RMSE sicherzustellen, dass die implementierten Berechnungen mit den erwarteten Resultaten übereinstimmen.
 Außerdem wurden die Interaktionsfunktion von $\mathcal{A}$, $\mathcal{K}$ und $\mathcal{V}$ auf Ihre Korrektheit überprüft, indem
-die Matrix-Vektor-Produkts mit einem Vektor bestehend aus Einsen, für die hier implementierten Funktionen und NESSie verglichen wurden.
+die Matrix-Vektor-Produkte mit einem Vektor bestehend aus Einsen, für die hier implementierten Funktionen und NESSie verglichen wurden.
 
-Wie die Werte aus Tab. \ref{tab:RMSE} zeigen, sind die Unterschiede zwischen der Spark- und NESSie-Implementierung minimal. Daraus lässt sich schließen, dass die Funktionen korrekt 
-implementiert sind. 
+Wie die Werte aus Tab. \ref{tab:RMSE} zeigen, sind die Unterschiede zwischen der Spark- und NESSie-Implementierung minimal. 
+Daraus lässt sich schließen, dass die Funktionen korrekt implementiert sind. 
 
 
 
@@ -224,11 +226,13 @@ implementiert sind.
     \midrule
     \midrule
     6ds5-170k & 170\,252 & K & \textit{7106.89} & \textit{\textbf{7096.16}} & \textbf{32.7 MiB} \\
-              &          & V & \textit{7800.67} & \textit{\textbf{7784,49}} & \textbf{32.7 MiB} \\
+              &          & V & \textit{7800.67} & \textit{\textbf{7784.49}} & \textbf{32.7 MiB} \\
+              &          & A & \textit{7964.40} & \textit{\textbf{7932.92}} & \textbf{32.7 MiB} \\  
     \midrule
     \midrule
     2h1l-200k & 200\,580 & K & \textit{10062.11} & \textit{\textbf{10050.96}} & \textbf{39.8 MiB} \\
               &          & V & \textit{10447.77} & \textit{\textbf{10425.07}} & \textbf{39.8 MiB} \\
+              &          & A & \textit{10191.11} & \textit{\textbf{10168.37}} & \textbf{39.8 MiB} \\
     \bottomrule
     \end{tabular}
     \caption{Matrix-Vektor-Mult-Benchmark}
@@ -236,45 +240,51 @@ implementiert sind.
 \end{table}
 
 
-In diesem Abschnitt wird auf die Performance der in \ref{sec:system:sec2} beschrieben Matrix-Vektor-Multiplikation eingegangen.
+In diesem Abschnitt wird auf die Leistung der in \ref{sec:system:sec2} beschrieben Matrix-Vektor-Multiplikation eingegangen.
 Dafür wurde die Matrix-Vektor-Multiplikation für die Interaktionsmatrizen $\mathcal{K}$, $\mathcal{V}$ und $\mathcal{A}$ (erstes LGS \ref{eq:2.7}) und einem Vektor bestehend aus Einsen 
 für mehrere unterschiedlich große Modelle durchgeführt. 
 Für kleinere Datasets ($<60k$ Dreiecke) wurden diese Multiplikationen fünfmal wiederholt und die durchschnittliche Laufzeit bestimmt. 
-Für größere Datasets ($\geq 60k$ Dreiecke) wurde aufgrund der hohen Laufzeit die Multiplikation nur einmal durchgeführt.
+Für größere Datasets ($\geq 60k$ Dreiecke) wurde aufgrund der hohen Laufzeit die Multiplikation nur einmal durchgeführt (in Tab. \ref{tab:MVMBenchmark} \textit{kursiv} markiert).
 Das bedeutet, dass für die kleineren Datasets die Varianz der Laufzeitmessungen reduziert wurde, für größere Datasets allerdings nicht.
 Tabelle \ref{tab:MVMBenchmark} veranschaulicht die Ergebnisse dieser Benchmarks.
 
 Die \glqq Gesamtlaufzeit\grqq\ entspricht der Laufzeit der Multiplikation, plus der Zeit die zum einlesen der Datein und erstellen der Dreiecke benötigt wird, 
 sowie die Zeit zum starten des Spark-Jobs.
-Die \glqq Mult-Laufzeit\grqq\ entspricht nur der Laufzeit für die Multiplikation, inklusive verteilen der Broadcastvariablen (Der Code in \ref{lst:matrixmult} mit collect um die 
-Berechnung zu starten). 
-Der Unterschied zwischen den beiden Laufzeiten liegt, unabhängig von der Matrixgröße, zwischen etwa 9 und 10 Sekunden.
-
-Um die Speicherkosten zu überprüfen wurde die SparkUI verwendet, welche ein von Spark bereitgestelltes webbasiertes Analysewerkzeug ist.
-Dort werden detallierte Informationen über Jobs, Stages, Tasks, Caching und Ressourcennutzung dargestellt \cite{7}.
-
-\subsection{Laufzeit}
-
+Die \glqq Mult-Laufzeit\grqq\ entspricht nur der Laufzeit für die Multiplikation, inklusive verteilen der Broadcastvariablen 
+\clearpage
 \begin{figure}[h]
     \centering
     \includegraphics[width=0.6\textwidth]{Plot_MVM_Laufzeit.png}
     \caption{Laufzeit der Spark Matrix-Vektor-Multiplikation}
     \label{fig:matrix_mult_runtime}
 \end{figure}
-  
+(Der Code in \ref{lst:matrixmult} mit \lstinline{collect} um die 
+Berechnung zu starten). 
+Der Unterschied zwischen den beiden Laufzeiten liegt, abhängig von der Matrixgröße bei 
+etwa 8 bis 23 Sekunden, für die kleinen bis mittelgroßen Datasets ($< 170k$ Dreiecke) nur zwischen 8 und 10 Sekunden. 
+Der Laufzeitunterschied lässt sich dadurch erklären, dass mehr Dreiecke eingelesen werden, für welche die in \ref{sec:system:sec3.1}
+beschriebenen Werte der Dreiecke berechnet werden müssen.
 
-Die Ergebnisse aus \ref{tab:MVMBenchmark} zeigen, dass die Laufzeit der Matrix-Vektor-Multiplikationen mit steigender Zeilen- und Spaltenelementanzahl, exponentiall steigt. 
+Um die Speicherkosten zu überprüfen wurde die SparkUI verwendet, welche ein von Spark bereitgestelltes webbasiertes Analysewerkzeug ist.
+Dort werden detallierte Informationen über Jobs, Stages, Tasks, Caching und Ressourcennutzung dargestellt \hyperlink{href7}{[7]}.
+
+
+
+
+
+
+\subsection{Laufzeit}
+Die Ergebnisse aus Tab. \ref{tab:MVMBenchmark} zeigen, dass die Laufzeit der Matrix-Vektor-Multiplikationen mit steigender Zeilen- und Spaltenelementanzahl, exponentiell steigt. 
 Diese Beobachtung wird in Abbildung \ref{fig:matrix_mult_runtime} verdeutlicht.
 
-Dieses Ergebnis war jedoch zu erwarten, da mit steigender Zeilen- und Spaltenelementanzahl die Matrixgröße exponentiall wächst. Da jedes Matrixelement während der Multiplikation 
-einmal berechnet wird, steigt somit auch die Häufigkeit der Interaktionsfunktionsaufrufe entsprechend exponentiall an. 
+Dieses Ergebnis war jedoch zu erwarten, da mit steigender Zeilen- und Spaltenelementanzahl die Matrixgröße exponentiell wächst. 
+Da jedes Matrixelement während der Multiplikation einmal berechnet wird, steigt somit auch die Häufigkeit der Interaktionsfunktionsaufrufe entsprechend exponentiell an. 
 Die Berechnungsdauer steigt somit linear mit der Matrixgröße an, während die Matrixgröße exponentiell mit der Zeilen- und Spaltenelementanzahl ansteigt.
+Somit ergibt sich eine Laufzeit von $O(n^2)$, wobei $n$ der Anzahl an Dreiecken entspricht. 
 
-Die hohen Laufzeiten für große Systeme veranschaulichen den Nachteil der impliziten Darstellung der Matrizen. Eine Matrix-Vektor-Multiplikation für eine explizite
-Matrix dieser größe, würde vormutlich deutlich schneller sein, da die Matrixelemente nicht dynamisch berechnet werden müssten.
+Die hohen Laufzeiten für große Systeme veranschaulichen den Nachteil der impliziten Darstellung der Matrizen. 
+Eine Matrix-Vektor-Multiplikation für eine explizite Matrix dieser Größe, würde vormutlich deutlich schneller sein, da die Matrixelemente nicht dynamisch berechnet werden müssten.
 
-
-\subsection{Speicherverbrauch}
 
 \begin{figure}[h]
     \centering
@@ -282,19 +292,19 @@ Matrix dieser größe, würde vormutlich deutlich schneller sein, da die Matrixe
     \caption{Speicherverbrauch der Spark Matrix-Vektor-Multiplikation}
     \label{fig:matrix_mult_speicher}
 \end{figure}
-
-
-Im Gegensatz zur Laufzeit steigt der Speicherbrauch nicht exponentiall, sondern linear mit der Zeilen- und Spaltenelementanzahl an. 
+\subsection{Speicherverbrauch}
+Im Gegensatz zur Laufzeit steigt der Speicherbrauch nicht exponentiell, sondern linear mit der Zeilen- und Spaltenelementanzahl an. 
 Abbildung \ref{fig:matrix_mult_speicher} veranschaulicht diese Beobachtung.
 
-Dieses Ergebnis war ebenfalls zu erwarten. Mit steigender Zeilen- und Spaltenelementanzahl steigt zwar die Matrixgröße exponentiall, aber es müssen nur die Zeilen- und Spaltenelemente
-gespeichert werden. 
+Dieses Ergebnis war ebenfalls zu erwarten. 
+Mit steigender Zeilen- und Spaltenelementanzahl steigt zwar die Matrixgröße exponentiell, aber es müssen nur die Zeilen- und Spaltenelemente gespeichert werden. 
 Die Speicherkosten steigen also mit der Anzahl der Zeilen- und Spaltenelemente linear an.
+Somit ergeben sich Speicherkosten von $O(n^2)$, wobei $n$ der Anzahl an Dreiecken entspricht. 
 
 Die Ergebnisse zeigen, dass eine Matrix-Vektor-Multiplikation für eine Interaktionsmatrix der Größe $n \times n$ etwa $\frac{n}{5000}$ MiB an 
 Speicher verbraucht. 
-Auf dem hier verwendeten System stehen 3.6GiB Arbeitsspeicher für die Speicherung von Daten in Apache Spark (Storage Memory) zur Verfügung, 
-damit wäre es theoretisch möglich eine $18Mio. \times 18Mio.$ große Matrix zu speichern und für diese ein Matrix-Vektor-Produkt zu bestimmen.
+Auf dem hier verwendeten System stehen 3.6 GiB Arbeitsspeicher für die Speicherung von Daten in Apache Spark (Storage Memory) zur Verfügung.
+Damit wäre es theoretisch möglich eine $18Mio. \times 18Mio.$ große Matrix zu speichern und für diese ein Matrix-Vektor-Produkt zu bestimmen.
 Dies wäre aufgrund der ernormen Berechnungsdauer einer Matrix-Vektor-Multiplikation allerdings nicht praktikabel, zumindest nicht auf dem hier verwendeten System.
 
 Hier wird der Vorteil einer impliziten Speicherung der Matrizen klar. Um $18Mio. \cdot 18Mio.$ Matrixelemente als Double zu speichern bräuchte es etwa 2592 Terabyte an Speicher. 
@@ -351,6 +361,13 @@ Insgesamt ist jedoch zu erkennen, dass eine Parallelisierung der Matrix-Vektor-M
 
 
 \subsection{Vergleich mit NESSie}
+Um die Effizienz der in Spark implementierten Matrix-Vektor-Multiplikation mit der in NESSie zu vergleichen wurden Laufzeittests für drei verschiedene Datensätze durchgeführt 
+(vgl. \ref{tab:NESSie_MVM}).
+Die Ergebnisse zeigen, dass die NESSie-Implementierung schneller ist als die Spark-Variante. 
+Dies wird gerade für das kleinste Dataset deutlich, da Spark dort mehr als doppelt so lange braucht, um die Berechnung durchzuführen.
+Für die größeren Datasets wird dieser Unterschied zwar kleiner, dennoch ist NESSie in allen Tests schneller.
+
+Wie in \ref{sec:concepts:asinBench} gezeigt ist ein großer Faktor dieses Laufzeitunterschiedes die effizientere Berechung von \lstinline{asin} in Julia.
 \begin{table}[h!]
     \centering
     \small
@@ -376,24 +393,18 @@ Insgesamt ist jedoch zu erkennen, dass eine Parallelisierung der Matrix-Vektor-M
     \caption{NESSie Matrix-Vektor-Multiplikation Laufzeittests}
     \label{tab:NESSie_MVM}
 \end{table}
-
-Um die Effizienz der in Spark implementierten Matrix-Vektor-Multiplikation mit der in NESSie zu vergleichen wurden Laufzeittests für drei verschiedene Datensätze durchgeführt 
-(vgl. \ref{tab:NESSie_MVM}).
-Die Ergebnisse zeigen, dass die NESSie-Implementierung schneller ist, als die Spark-Variante. Dies wird gerade für das kleinste Dataset deutlich, da Spark dort mehr als doppelt so lange 
-braucht um die Berechnung durchzuführen.
-Für die größeren Datasets wird dieser Unterschied zwar kleiner, dennoch ist NESSie in allen Tests schneller.
-
-Wie in \ref{sec:concepts:asinBench} gezeigt ist ein großer Faktor dieses Laufzeitunterschied die effizientere Berechung von $arcsin$ in Julia.
-Für dieses spezifische Problem, bei dem einige $arcsin$-Berechnungen nötig sind bietet die Implementierung in Julia mehr Vorteile, da die Interaktionsfunktionen deutlich effizienter sind.
+Für dieses spezifische Problem, bei dem einige \lstinline{asin}-Berechnungen nötig sind bietet die Implementierung in Julia mehr Vorteile, da die Interaktionsfunktionen deutlich 
+effizienter sind.
 Fraglich ist, ob das auch für andere Probleme mit etwa gleich effizienten Interaktionsfunktion für beide Sprachen gilt. 
-
+Die Ergebnisse zum \lstinline{asin}-Benchmark \label{sec:concepts:asinBench} deuten darauf hin, dass Spark in anderen Fällen NESSie überlegen sein könnte.
 
 
 \subsection{Vergleich mit CuNESSie}
 Da das hier verwendete System über keine CUDA-fähige GPU verfügt, ist ein direkter Vergleich mit CuNESSie leider nicht möglich. 
 
-Dennoch ist basierent auf den Tests aus der Arbeit \glqq\textit{Space-efficient and exact system representations for the nonlocal protein electrostatics problem}\grqq\ \cite{3} zu erwarten, dass Spark
-auf einem vergleichbaren Setup deutlich schlechter abschneiden würde als CuNESSie. Schon im Vergleich zu NESSie war Spark in der Rechenzeit unterlegen. 
+Dennoch ist basierend auf den Tests aus der Arbeit \glqq\textit{Space-efficient and exact system representations for the nonlocal protein electrostatics problem}\grqq\ \hyperlink{href3}{[3]} zu erwarten, 
+dass Spark auf einem vergleichbaren Setup deutlich schlechter abschneiden würde als CuNESSie. 
+Schon im Vergleich zu NESSie ist Spark in der Rechenzeit unterlegen. 
 Da NESSie CuNESSie weit unterlegen ist, wird das auch für die Spark-Implementierung gelten. 
 Wie viel besser CuNESSie performt wird von der verwendeten GPU abhängen.
 
@@ -434,40 +445,27 @@ Wie viel besser CuNESSie performt wird von der verwendeten GPU abhängen.
 In diesem Abschnitt wird auf die vom TFOC-Solver gelieferten Ergebnisse eingegangen. 
 Wichtig zu erwähnen ist, dass TFOCS nur als Platzhalter für einen anderen matrixfreien Löser, wie zum Beispiel GRMES, verwendet wurde.
 
-In Tabelle \ref{tab:TFOCSBenchmark} ist die Performance von TFOCS für drei Testsysteme dargestellt. 
+In Tabelle \ref{tab:TFOCSBenchmark} ist die Lesitung von TFOCS für drei Testsysteme dargestellt. 
 Als maximale Anzahl von Iterationen wurde 500 gewählt. 
 Um zu überprüfen wie gut die Ergebnisse sind wurde der RMSE zwischen dem Matrix-Vektor-Produkt der Matrix und des Ergebnisvektors ($Ax$), sowie des Zielvektors ($b$) bestimmt.
 
-Für alle drei Systeme wird deutlich, dass die Lösung des zweiten Gleichungssystems deutlich komplexer ist als die Lösung des Erstens. 
+Für alle drei Systeme wird deutlich, dass die Lösung des zweiten Gleichungssystems deutlich komplexer ist als die Lösung des Ersten. 
 Dies deutet darauf hin, dass die Lösung des zweiten Gleichungssystems numierisch schwerer ist. 
-Da die Berechnung für keiner der Systeme nach 500 Iterationen beendet war, ist der RMSE dieser Ergebnisse sehr hoch.
+Da die Berechnung für keiner der Systeme nach 500 Iterationen beendet war, ist der RMSE dieser Ergebnisse auch vergleichsweise hoch.
 Testweise wurde für das kleinste System (2lzx-5k) ein Durchlauf mit einer maximalen Anzahl an Iterationen von 1000 durchgeführt. 
-Der Solver hat die 1000 Iterationen erreicht und ein Ergebnis mit einem RMSE von etwa $5.854e^{-4}$ erziehlt.
+Der Solver hat die 1000 Iterationen erreicht und ein Ergebnis mit einem RMSE von etwa $5.854e^{-4}$ erzielt.
 
 Eine hohe Anzahl von Iterationen ist kritisch zu betrachten, da durch jede Iterationen mehrere Matrix-Vektor-Multiplikation durchgeführt werden, welche wiederum sehr rechenintensiv sind. 
 Wie effizient der Solver ist hängt also von der Effizienz der Matrix-Vektor-Multiplikation sowie der benötigten Anzahl an Iterationen ab. 
 
-Für jede der Multiplikationen wird auch \texttt{.collect()} aufgerufen. Bei der transponierten Multiplikation geschieht dies direkt 
-innerhalb der Matrix-Vektor-Multiplikation, während der \texttt{.collect()}-Aufruf für die normale Multiplikation im Solver erfolgt.
-Dadurch werden die Ergebnisse bei jeder Multiplikation gesammelt, was wiederum ineffizient sein kann.
+Für jede der Multiplikationen wird auch einmal \lstinline{.collect()} aufgerufen. 
+Bei der transponierten Multiplikation geschieht dies direkt innerhalb der Matrix-Vektor-Multiplikation, während der \lstinline{collect}-Aufruf für die normale Multiplikation 
+im Solver erfolgt \hyperlink{href11}{[11]}.
+Dadurch werden die Ergebnisse bei jeder Multiplikation gesammelt, was wiederum negative Auswirkungen auf die Leistung hat.
 
 Basierend auf den Multiplikationsanzahlen und den Laufzeiten aus Tab. \ref{tab:MVMBenchmark} zeigt sich, dass die Matrix-Vektor-Multiplikation
-den größten Teil der Laufzeit ausmacht. Für das \textit{2ptc-9k}-Dataset benötigte es beispielsweise 663 Iterationen zum Lösen des ersten 
-Gleichungssystems. 
-Aus Tab. \ref{tab:MVMBenchmark} ergibt sich für A eine durchschnittliche Laufzeit von 21.41sec für A.
-Somit beträgt die Laufzeit für alle Multiplikation etwa $663 \cdot 21.41 = 14194.83sec$. 
-Das entspricht etwa 95\% der Laufzeit des Solvers. 
-Die Berechnungsdauer von TFOCS liese sich somit verbessern, indem die Matix-Vektor-Multiplikation bzw. die Interaktions optimiert werden, oder 
-indem die Anzahl an Multiplikationen reduziert wird.
-
-
-
-%\subsection{Skalierung}
-%Erstmal nicht so wichtig.
-
-
-\subsection{Vergleich mit NESSie}
-
+den größten Teil der Laufzeit ausmacht. 
+Für das 2ptc-9k-Dataset benötigte es beispielsweise 663 Multiplikationen zum Lösen des ersten Gleichungssystems. 
 \begin{table}[h!]
     \centering
     \small
@@ -498,34 +496,36 @@ indem die Anzahl an Multiplikationen reduziert wird.
     \caption{Bechnmark der NESSie Berchnungen für drei Testsysteme}
     \label{tab:NESSie-SolveBenchmark}
 \end{table}
+Aus Tab. \ref{tab:MVMBenchmark} ergibt sich für $A$ eine durchschnittliche Laufzeit von 21.41 Sekunden.
+Somit beträgt die Laufzeit für alle Multiplikation etwa $663 \cdot 21.41 = 14194.83$ Sekunden. 
+Das entspricht etwa 95\% der Laufzeit des Solvers. 
+Die Berechnungsdauer von TFOCS liese sich somit verbessern, indem die Matix-Vektor-Multiplikation bzw. die Interaktionsfunktionen optimiert werden, oder 
+indem die Anzahl an Multiplikationen reduziert wird.
 
-Tabelle \ref{tab:NESSie-SolveBenchmark} zeigt die Ergebnisse des in NESSie verwendeten GRMES-Solvers für die selben drei Datasets 
-aus \ref{tab:TFOCSBenchmark}.
-Für alle sechs Gleichungssysteme hat NESSie deutlich weniger Iterationen benötigt. 
-Dementsprechend ist die Laufzeit auch deutlich kürzer. 
-Gerade für das zweite Gleichungssystem wird der Unterschied deutlich. 
-NESSie konnte diese Gleichungssysteme, für die drei Testsysteme, in weniger als 60 Iterationen lösen. 
+
+
+%\subsection{Skalierung}
+%Erstmal nicht so wichtig.
+
+
+\subsection{Vergleich mit NESSie}
+Tabelle \ref{tab:NESSie-SolveBenchmark} zeigt die Ergebnisse des in NESSie verwendeten GRMES-Solvers für die selben drei Datasets aus \ref{tab:TFOCSBenchmark}.
+Für alle sechs Gleichungssysteme hat NESSie deutlich weniger Iterationen benötigt, dementsprechend ist die Laufzeit auch deutlich kürzer. 
+Gerade für das zweite Gleichungssystem wird der Unterschied in der Leistung der beiden Solver deutlich. 
+NESSie konnte diese Gleichungssysteme, für alle drei Testsysteme, in weniger als 60 Iterationen lösen. 
 TFOCS hingegen konnte selbst nach 500 Iterationen kein gutes Ergebnis liefern.
 
 Die Lösungen für die ersten Gleichungssysteme sind für beide Solver sehr ähnlich 
 (vgl. Tab. \ref{tab:NESSie-SolveBenchmark} \glqq RMSE(NESSie, Spark)\grqq ).
 Daraus lässt sich schließen, dass beide Solver auf ähnliche Ergebnisse kommen, TFOCS allerdings deutlich mehr Iterationen benötigt.
 
-TFOCS ist somit kein Solver der für eine praktische Anwendung auf dieses Problem empfohlen ist. Durch die sehr hohe Iterationszahl werden viele 
-Matrix-Vektor-Multiplikation benötigt, welche aufgrund der dynamischen Berechnung der Matrixelemente sehr rechenintensiv sind.
+TFOCS ist somit kein Solver der für eine praktische Anwendung auf dieses Problem empfohlen ist. 
+Durch die sehr hohe Iterationszahl werden viele Matrix-Vektor-Multiplikation benötigt, welche aufgrund der dynamischen Berechnung der Matrixelemente sehr rechenintensiv sind.
+Selbst wenn die Interaktionsfunktionen gleich effizient wären, würde TFOCS weiterhin NESSie stark unterliegen, da deutlich mehr Iterationen benötigt werden.
 
 Wie bereits erwähnt diente TFOCS hier nur als Platzhalter für einen sinnvolleren Solver wie GRMES.
 
 
-
-\section{Postprocessing}
-
-Zur Validierung der Ergebnisse wurde ein Vergleich der Oberflächenenergien $\phi_{\Sigma}$ mit NESSie für das Dataset 2lzx-5k durchgeführt.
-Dafür wurde eine Ebene unterhalb des Proteins als Beobachtungspunkte $\Xi$  gewählt, für welche die elektrostatische Energie $\phi_{\Sigma}$ berechnet und 
-visualisiert wurde. 
-Die Ergebnisse sind in Abbildung \ref{fig:phiSigma_nessie} (NESSie) und \ref{fig:phiSigma_tfocs} dargestellt. 
-Es zeigt sich, dass die berechneten Werte für $\phi_{\Sigma}$ nahzu identisch sind. 
-Dies war aufgrund den niedrigen RMSE zwischen NESSie und TFOCS für $\hat{u}$ und $\hat{q}$ zu erwarten.
 
 
 \begin{figure}[htbp]
@@ -544,4 +544,12 @@ Dies war aufgrund den niedrigen RMSE zwischen NESSie und TFOCS für $\hat{u}$ un
     \caption{Vergleich der berechneten elektrostatischen Energie $\phi_{\Sigma}$ auf einem 40×40-Gitter unterhalb des Proteins.}
     \label{fig:phiSigma_comparison}
 \end{figure}
+\section{Postprocessing}
+Zur Validierung der Ergebnisse wurde ein Vergleich der Oberflächenenergien $\phi_{\Sigma}$ mit NESSie für das Dataset 2lzx-5k durchgeführt.
+Dafür wurde eine Ebene unterhalb des Proteins als Beobachtungspunkte $\Xi$  gewählt, für welche die elektrostatische Energie $\phi_{\Sigma}$ berechnet und 
+visualisiert wurde. 
+Die Ergebnisse sind in Abbildung \ref{fig:phiSigma_nessie} (NESSie) und \ref{fig:phiSigma_tfocs} (TFOCS) dargestellt. 
+Es zeigt sich, dass die berechneten Werte für $\phi_{\Sigma}$ nahzu identisch sind. 
+Dies war aufgrund des niedrigen RMSEs zwischen NESSie und TFOCS für $\hat{u}$ und $\hat{q}$ zu erwarten.
+
   
